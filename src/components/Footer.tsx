@@ -3,7 +3,8 @@
 import Image from 'next/image'
 
 import { motion } from 'framer-motion'
-import { Github, Heart, Linkedin, Mail, Sparkles } from 'lucide-react'
+import { Heart, Sparkles } from 'lucide-react'
+import { FaEnvelope, FaGithub, FaLinkedinIn } from 'react-icons/fa6'
 
 import { Separator } from '@/components/ui/separator'
 
@@ -39,7 +40,7 @@ export default function Footer() {
               >
                 <SocialButton
                   href='https://github.com/lLalvar'
-                  icon={<Github size={18} />}
+                  icon={<FaGithub className='size-[18px] shrink-0' aria-hidden />}
                   label='GitHub'
                 />
               </motion.div>
@@ -49,7 +50,7 @@ export default function Footer() {
               >
                 <SocialButton
                   href='mailto:mnacakanyan.lalvar@gmail.com'
-                  icon={<Mail size={18} />}
+                  icon={<FaEnvelope className='size-[18px] shrink-0' aria-hidden />}
                   label='Email'
                 />
               </motion.div>
@@ -59,7 +60,7 @@ export default function Footer() {
               >
                 <SocialButton
                   href='https://linkedin.com/in/lalvar'
-                  icon={<Linkedin size={18} />}
+                  icon={<FaLinkedinIn className='size-[18px] shrink-0' aria-hidden />}
                   label='LinkedIn'
                 />
               </motion.div>
@@ -68,41 +69,50 @@ export default function Footer() {
 
           <Separator className='mb-8' />
 
-          <div className='flex flex-col items-center justify-between md:flex-row'>
-            <p className='text-muted-foreground mb-4 flex items-center gap-1.5 text-sm md:mb-0'>
+          <div className='flex flex-col items-center gap-4 md:flex-row md:items-center md:justify-between md:gap-0'>
+            <p className='text-muted-foreground flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-center text-sm md:justify-start'>
               © {new Date().getFullYear()} Lalvar. Made with{' '}
-              <Heart size={14} className='text-primary fill-primary' />
+              <Heart size={14} className='text-primary shrink-0 fill-primary' />
             </p>
 
-            <div className='flex items-center gap-6'>
+            <nav
+              aria-label='Footer'
+              className='flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-2 md:max-w-none md:flex-nowrap md:justify-end md:gap-x-6 md:gap-y-0'
+            >
               <a
                 href='#home'
                 className='text-muted-foreground hover:text-foreground text-sm transition-colors'
               >
                 Back to top
               </a>
-              <span className='text-border'>•</span>
+              <span className='text-border hidden sm:inline' aria-hidden>
+                •
+              </span>
               <a
                 href='#experience'
                 className='text-muted-foreground hover:text-foreground text-sm transition-colors'
               >
                 Experience
               </a>
-              <span className='text-border'>•</span>
+              <span className='text-border hidden sm:inline' aria-hidden>
+                •
+              </span>
               <a
                 href='#projects'
                 className='text-muted-foreground hover:text-foreground text-sm transition-colors'
               >
                 Projects
               </a>
-              <span className='text-border'>•</span>
+              <span className='text-border hidden sm:inline' aria-hidden>
+                •
+              </span>
               <a
                 href='#skills'
                 className='text-muted-foreground hover:text-foreground text-sm transition-colors'
               >
                 Skills
               </a>
-            </div>
+            </nav>
           </div>
         </div>
       </div>

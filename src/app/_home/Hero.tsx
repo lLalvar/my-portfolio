@@ -3,7 +3,8 @@
 import Image from 'next/image'
 
 import { motion } from 'framer-motion'
-import { ArrowUpRight, Github, MapPin } from 'lucide-react'
+import { ArrowUpRight, MapPin } from 'lucide-react'
+import { FaGithub, FaLinkedinIn } from 'react-icons/fa6'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -12,7 +13,7 @@ export default function Hero() {
   return (
     <main
       id='home'
-      className='relative container flex min-h-[calc(100dvh-12rem)] flex-col items-center justify-center gap-4 px-4 pt-16 pb-6 md:flex-row md:gap-6 md:px-12 md:py-8'
+      className='relative container flex min-h-[calc(100dvh-12rem)] flex-col items-center justify-center gap-4 px-4 pt-22 pb-6 md:flex-row md:gap-6 md:px-12 md:py-8 md:pt-16'
     >
       <div className='flex w-full flex-2 items-center'>
         <div className='pointer-events-none absolute inset-0 overflow-hidden'>
@@ -84,33 +85,52 @@ export default function Hero() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.4 }}
-              className='flex flex-wrap gap-4'
+              className='flex flex-col gap-4 md:flex-row md:flex-wrap'
             >
-              <Button size='lg' asChild>
+              <div className='order-1 flex w-full gap-4 md:contents'>
+                <Button
+                  variant='secondary'
+                  size='lg'
+                  asChild
+                  className='max-md:flex-1 md:order-2'
+                >
+                  <a
+                    href='https://github.com/lLalvar'
+                    target='_blank'
+                    rel='noopener noreferrer'
+                    className='flex items-center gap-2'
+                  >
+                    <FaGithub className='size-4 shrink-0' aria-hidden />
+                    GitHub
+                  </a>
+                </Button>
+                <Button
+                  variant='outline'
+                  size='lg'
+                  asChild
+                  className='max-md:flex-1 md:order-3'
+                >
+                  <a
+                    href='https://linkedin.com/in/lalvar'
+                    target='_blank'
+                    rel='noopener noreferrer'
+                    className='flex items-center gap-2'
+                  >
+                    <FaLinkedinIn className='size-4 shrink-0' aria-hidden />
+                    LinkedIn
+                  </a>
+                </Button>
+              </div>
+              <Button
+                size='lg'
+                asChild
+                className='order-2 w-full md:order-1 md:w-auto'
+              >
                 <a href='#projects' className='flex items-center gap-2'>
                   View Projects
-                  <ArrowUpRight size={16} />
-                </a>
-              </Button>
-              <Button variant='secondary' size='lg' asChild>
-                <a
-                  href='https://github.com/lLalvar'
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  className='flex items-center gap-2'
-                >
-                  <Github size={16} />
-                  GitHub
-                </a>
-              </Button>
-              <Button variant='outline' size='lg' asChild>
-                <a
-                  href='https://linkedin.com/in/lalvar'
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  className='flex items-center gap-2'
-                >
-                  LinkedIn
+                  <span>
+                    <ArrowUpRight size={16} />
+                  </span>
                 </a>
               </Button>
             </motion.div>

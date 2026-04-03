@@ -1,4 +1,5 @@
-import { ExternalLink, Github, LucideIcon } from 'lucide-react'
+import { ExternalLink, LucideIcon } from 'lucide-react'
+import { FaGithub } from 'react-icons/fa6'
 
 import { Badge } from './ui/badge'
 import { Button } from './ui/button'
@@ -63,7 +64,7 @@ export default function FunProjectCard({
                 rel='noopener noreferrer'
                 aria-label='View source code'
               >
-                <Github size={14} />
+                <FaGithub className='size-4 shrink-0' aria-hidden />
               </a>
             </Button>
           </div>

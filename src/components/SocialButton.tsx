@@ -25,7 +25,7 @@ export default function SocialButton({
         className='flex items-center'
       >
         {icon}
-        <span className='sr-only md:not-sr-only'>{label}</span>
+        <span>{label}</span>
       </a>
     </Button>
   )
