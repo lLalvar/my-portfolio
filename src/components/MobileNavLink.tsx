@@ -12,19 +12,19 @@ export default function MobileNavLink({
   isActive: boolean
 }) {
   const handleClick = (e: React.MouseEvent) => {
-    e.preventDefault()
+    const targetId = href.split('#')[1]
+    const targetElement = targetId ? document.getElementById(targetId) : null
 
     setMobileMenuOpen(false)
 
-    // Fix for the scroll behavior
-    setTimeout(() => {
-      const targetId = href.replace('#', '')
-      const targetElement = document.getElementById(targetId)
-
-      if (targetElement) {
+    // only hijack the click when the section exists on this page;
+    // otherwise let the browser navigate (e.g. /#home from the blog)
+    if (targetElement) {
+      e.preventDefault()
+      setTimeout(() => {
         targetElement.scrollIntoView({ behavior: 'smooth' })
-      }
-    }, 0)
+      }, 0)
+    }
   }
 
   return (

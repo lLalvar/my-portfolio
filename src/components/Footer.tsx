@@ -1,6 +1,7 @@
 'use client'
 
 import Image from 'next/image'
+import { usePathname } from 'next/navigation'
 import { useRef } from 'react'
 
 import { useGSAP } from '@gsap/react'
@@ -14,6 +15,9 @@ import SocialButton from './SocialButton'
 
 export default function Footer() {
   const containerRef = useRef<HTMLElement>(null)
+  const pathname = usePathname()
+  const isHome = pathname === '/'
+  const sec = (id: string) => (isHome ? `#${id}` : `/#${id}`)
 
   useGSAP(
     () => {
@@ -132,7 +136,7 @@ export default function Footer() {
                 className='flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-2 md:max-w-none md:flex-nowrap md:justify-end md:gap-x-6 md:gap-y-0'
               >
                 <a
-                  href='#home'
+                  href={sec('home')}
                   className='text-muted-foreground hover:text-foreground text-base transition-colors'
                 >
                   Back to top
@@ -141,7 +145,7 @@ export default function Footer() {
                   •
                 </span>
                 <a
-                  href='#experience'
+                  href={sec('experience')}
                   className='text-muted-foreground hover:text-foreground text-base transition-colors'
                 >
                   Experience
@@ -150,7 +154,7 @@ export default function Footer() {
                   •
                 </span>
                 <a
-                  href='#projects'
+                  href={sec('projects')}
                   className='text-muted-foreground hover:text-foreground text-base transition-colors'
                 >
                   Projects
@@ -159,7 +163,7 @@ export default function Footer() {
                   •
                 </span>
                 <a
-                  href='#skills'
+                  href={sec('skills')}
                   className='text-muted-foreground hover:text-foreground text-base transition-colors'
                 >
                   Skills

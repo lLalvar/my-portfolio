@@ -1,5 +1,4 @@
 import { Metadata } from 'next'
-import Image from 'next/image'
 import Link from 'next/link'
 
 import { ArrowLeft, Calendar, Clock } from 'lucide-react'
@@ -69,35 +68,15 @@ const formatDate = (date: string) =>
 
 export default function PostPage() {
   return (
-    <div className='bg-background text-foreground min-h-dvh'>
+    <>
       <script
         type='application/ld+json'
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <header className='container flex h-17 items-center justify-between'>
-        <Link href='/' className='flex items-center gap-0.5'>
-          <Image
-            src='/logo.png'
-            alt='Logo'
-            width={24}
-            height={24}
-            className='brightness-90'
-          />
-          <span className='font-display text-2xl font-bold tracking-tight'>
-            alvar
-          </span>
-        </Link>
-        <Link
-          href='/blog'
-          className='text-muted-foreground hover:text-foreground flex items-center gap-2 text-base transition-colors'
-        >
-          <ArrowLeft size={16} />
-          All posts
-        </Link>
-      </header>
 
-      <main className='container max-w-3xl py-16 md:py-20'>
+
+      <main className='container max-w-3xl pt-32 pb-16 md:pt-40 md:pb-20'>
         <article>
           <div className='text-muted-foreground mb-4 flex flex-wrap items-center gap-4 text-sm'>
             <span className='flex items-center gap-1.5'>
@@ -278,16 +257,7 @@ gsap.set('.hero-content', { autoAlpha: 1 })`}</Code>
         </div>
       </main>
 
-      <footer className='border-border/60 border-t py-8'>
-        <div className='container max-w-3xl'>
-          <p className='text-muted-foreground text-sm'>
-            © {new Date().getFullYear()} Lalvar Mnatsakanyan ·{' '}
-            <Link href='/' className='hover:text-foreground transition-colors'>
-              lalvar.com
-            </Link>
-          </p>
-        </div>
-      </footer>
-    </div>
+
+    </>
   )
 }

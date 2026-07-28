@@ -1,6 +1,8 @@
 'use client'
 
 import Image from 'next/image'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
 import { AnimatePresence, motion } from 'framer-motion'
@@ -12,7 +14,15 @@ import { cn } from '@/lib/utils'
 import FunNavLink from './FunNavLink'
 import MobileNavLink from './MobileNavLink'
 
-export default function Header({ activeSection }: { activeSection: string }) {
+export default function Header({
+  activeSection = '',
+}: {
+  activeSection?: string
+}) {
+  const pathname = usePathname()
+  const isHome = pathname === '/'
+  // section anchors only exist on the home page; elsewhere, navigate home first
+  const sec = (id: string) => (isHome ? `#${id}` : `/#${id}`)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [isSpinning, setIsSpinning] = useState(false)
   const [scrolled, setScrolled] = useState(false)
@@ -47,48 +57,55 @@ export default function Header({ activeSection }: { activeSection: string }) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.5 }}
-          className='flex items-center gap-0.5'
         >
-          <motion.div
-            animate={{
-              rotate: isSpinning ? [0, 360] : 0,
-              scale: isSpinning ? [1, 1.2, 1] : 1,
-            }}
-            transition={{ duration: 0.8 }}
-            onClick={toggleSpin}
-            className='text-primary cursor-pointer'
-          >
-            <Image
-              src='/logo.png'
-              alt='Logo'
-              width={24}
-              height={24}
-              className='brightness-90'
-            />
-          </motion.div>
-          <span className='font-display text-2xl font-bold tracking-tight select-none'>
-            alvar
-          </span>
+          <Link href='/' className='flex items-center gap-0.5'>
+            <motion.div
+              animate={{
+                rotate: isSpinning ? [0, 360] : 0,
+                scale: isSpinning ? [1, 1.2, 1] : 1,
+              }}
+              transition={{ duration: 0.8 }}
+              onClick={toggleSpin}
+              className='text-primary cursor-pointer'
+            >
+              <Image
+                src='/logo.png'
+                alt='Logo'
+                width={24}
+                height={24}
+                className='brightness-90'
+              />
+            </motion.div>
+            <span className='font-display text-2xl font-bold tracking-tight select-none'>
+              alvar
+            </span>
+          </Link>
         </motion.div>
 
         {/* Desktop Navigation */}
         <div className='hidden items-center gap-8 md:flex'>
-          <FunNavLink href='#home' isActive={activeSection === 'home'}>
+          <FunNavLink href={sec('home')} isActive={activeSection === 'home'}>
             Home
           </FunNavLink>
           <FunNavLink
-            href='#experience'
+            href={sec('experience')}
             isActive={activeSection === 'experience'}
           >
             Experience
           </FunNavLink>
-          <FunNavLink href='#projects' isActive={activeSection === 'projects'}>
+          <FunNavLink
+            href={sec('projects')}
+            isActive={activeSection === 'projects'}
+          >
             Projects
           </FunNavLink>
-          <FunNavLink href='#skills' isActive={activeSection === 'skills'}>
+          <FunNavLink
+            href={sec('skills')}
+            isActive={activeSection === 'skills'}
+          >
             Skills
           </FunNavLink>
-          <FunNavLink href='/blog' isActive={false}>
+          <FunNavLink href='/blog' isActive={pathname.startsWith('/blog')}>
             Blog
           </FunNavLink>
         </div>
@@ -118,28 +135,28 @@ export default function Header({ activeSection }: { activeSection: string }) {
           >
             <div className='container flex flex-col space-y-4 py-4'>
               <MobileNavLink
-                href='#home'
+                href={sec('home')}
                 isActive={activeSection === 'home'}
                 setMobileMenuOpen={setMobileMenuOpen}
               >
                 Home
               </MobileNavLink>
               <MobileNavLink
-                href='#experience'
+                href={sec('experience')}
                 isActive={activeSection === 'experience'}
                 setMobileMenuOpen={setMobileMenuOpen}
               >
                 Experience
               </MobileNavLink>
               <MobileNavLink
-                href='#projects'
+                href={sec('projects')}
                 isActive={activeSection === 'projects'}
                 setMobileMenuOpen={setMobileMenuOpen}
               >
                 Projects
               </MobileNavLink>
               <MobileNavLink
-                href='#skills'
+                href={sec('skills')}
                 isActive={activeSection === 'skills'}
                 setMobileMenuOpen={setMobileMenuOpen}
               >
