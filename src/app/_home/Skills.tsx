@@ -1,9 +1,21 @@
+'use client'
+
 import Image from 'next/image'
+import { useRef } from 'react'
 
-import { motion } from 'framer-motion'
+import { useGSAP } from '@gsap/react'
+import { gsap } from 'gsap'
 import { Code } from 'lucide-react'
+import {
+  SiDocker,
+  SiFigma,
+  SiGit,
+  SiMui,
+  SiShadcnui,
+  SiStorybook,
+} from 'react-icons/si'
 
-import { Badge } from '@/components/ui/badge'
+import SectionHeading from '@/components/SectionHeading'
 
 const skills = [
   { name: 'React', icon: '/icons/react.png' },
@@ -17,103 +29,150 @@ const skills = [
 ]
 
 const tools = [
-  'Docker',
-  'Git',
-  'Figma',
-  'Storybook',
-  'Shadcn UI',
-  'Material UI',
+  { name: 'Docker', icon: SiDocker, color: '#2496ED' },
+  { name: 'Git', icon: SiGit, color: '#F05032' },
+  { name: 'Figma', icon: SiFigma, color: '#F24E1E' },
+  { name: 'Storybook', icon: SiStorybook, color: '#FF4785' },
+  { name: 'Shadcn UI', icon: SiShadcnui, color: '#E5E5E5' },
+  { name: 'Material UI', icon: SiMui, color: '#007FFF' },
 ]
 
-export default function Skills() {
+function MarqueeRow({ reverse = false }: { reverse?: boolean }) {
+  // the list is doubled so the -50% translate loops seamlessly
+  const items = [...skills, ...skills]
   return (
-    <section id='skills' className='relative py-8 md:py-12'>
-      <div className='container'>
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-          className='mb-6 max-w-2xl'
-        >
-          <Badge
-            variant='outline'
-            className='border-muted bg-muted/50 mb-3 gap-2 px-4 py-1.5 text-sm'
+    <div className='marquee-mask overflow-hidden'>
+      <div
+        className={`marquee-track gap-4 py-2 ${reverse ? 'reverse' : ''}`}
+        style={{ '--marquee-duration': '36s' } as React.CSSProperties}
+      >
+        {items.map((skill, i) => (
+          <div
+            key={`${skill.name}-${i}`}
+            className='glass flex shrink-0 items-center gap-3 rounded-full px-6 py-3'
           >
-            <Code size={14} />
-            <span>Technologies</span>
-          </Badge>
-          <h2 className='mb-3 text-4xl font-bold tracking-tight md:text-5xl'>
-            Skills & Technologies
-          </h2>
-          <p className='text-muted-foreground text-lg'>
-            Languages, frameworks, and tools I use to build modern web
-            applications.
-          </p>
-        </motion.div>
+            <div className='relative h-6 w-6'>
+              <Image
+                src={skill.icon}
+                alt=''
+                fill
+                sizes='24px'
+                className='object-contain'
+              />
+            </div>
+            <span className='text-base font-medium whitespace-nowrap'>
+              {skill.name}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
 
-        <div className='space-y-6'>
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-          >
-            <h3 className='text-muted-foreground mb-3 text-sm font-semibold tracking-wider uppercase'>
+export default function Skills() {
+  const containerRef = useRef<HTMLElement>(null)
+
+  useGSAP(
+    () => {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+      gsap.from('.skill-cell', {
+        y: 40,
+        autoAlpha: 0,
+        scale: 0.92,
+        stagger: 0.06,
+        duration: 0.6,
+        ease: 'power3.out',
+        scrollTrigger: {
+          trigger: '.skills-grid',
+          start: 'top 80%',
+        },
+      })
+
+      gsap.from('.tool-badge', {
+        y: 20,
+        autoAlpha: 0,
+        stagger: 0.05,
+        duration: 0.5,
+        ease: 'power3.out',
+        scrollTrigger: {
+          trigger: '.tools-row',
+          start: 'top 88%',
+        },
+      })
+    },
+    { scope: containerRef }
+  )
+
+  return (
+    <section ref={containerRef} id='skills' className='relative py-16 md:py-24'>
+      <div className='container'>
+        <SectionHeading
+          icon={Code}
+          label='Technologies'
+          title='Skills & Technologies'
+          description='Languages, frameworks, and tools I use to build modern web applications.'
+        />
+      </div>
+
+      {/* full-width marquee strip */}
+      <div className='mb-12 space-y-3'>
+        <MarqueeRow />
+        <MarqueeRow reverse />
+      </div>
+
+      <div className='container'>
+        <div className='space-y-10'>
+          <div>
+            <h3 className='text-foreground/80 mb-4 text-base font-semibold tracking-wider uppercase'>
               Languages & Frameworks
             </h3>
-            <div className='grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4'>
-              {skills.map((skill, index) => (
-                <motion.div
+            <div className='skills-grid grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4'>
+              {skills.map((skill) => (
+                <div
                   key={skill.name}
-                  initial={{ opacity: 0, y: 10 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.3, delay: index * 0.05 }}
-                  className='bg-muted group hover:bg-muted/80 flex flex-col items-center gap-3 rounded-lg p-4 transition-colors'
+                  className='skill-cell glass group hover:border-primary/25 flex flex-col items-center gap-3 rounded-xl p-5 transition-colors duration-300'
                 >
-                  <div className='relative h-12 w-12'>
+                  <div className='relative h-12 w-12 transition-transform duration-300 group-hover:scale-110'>
                     <Image
                       src={skill.icon}
                       alt={skill.name}
                       fill
+                      sizes='48px'
                       className='object-contain'
                     />
                   </div>
-                  <span className='text-sm font-medium'>{skill.name}</span>
-                </motion.div>
+                  <span className='text-base font-medium'>{skill.name}</span>
+                </div>
               ))}
             </div>
-          </motion.div>
+          </div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-          >
-            <h3 className='text-muted-foreground mb-3 text-sm font-semibold tracking-wider uppercase'>
+          <div className='tools-row'>
+            <h3 className='text-foreground/80 mb-4 text-base font-semibold tracking-wider uppercase'>
               Tools & DevOps
             </h3>
-            <div className='flex flex-wrap gap-3'>
-              {tools.map((tool, index) => (
-                <motion.div
-                  key={tool}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.3, delay: index * 0.05 }}
-                >
-                  <Badge
-                    variant='secondary'
-                    className='bg-muted px-4 py-2 text-sm font-medium'
+            <div className='grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-6'>
+              {tools.map((tool) => (
+                <div key={tool.name} className='tool-badge'>
+                  <div
+                    className='glass group hover:border-primary/25 flex flex-col items-center gap-3 rounded-xl p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_32px_-12px_var(--tool-color)]'
+                    style={
+                      { '--tool-color': tool.color } as React.CSSProperties
+                    }
                   >
-                    {tool}
-                  </Badge>
-                </motion.div>
+                    <tool.icon
+                      className='size-8 transition-transform duration-300 group-hover:scale-110'
+                      style={{ color: tool.color }}
+                      aria-hidden
+                    />
+                    <span className='text-base font-medium'>{tool.name}</span>
+                  </div>
+                </div>
               ))}
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>

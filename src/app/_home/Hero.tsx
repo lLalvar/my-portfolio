@@ -1,160 +1,200 @@
 'use client'
 
 import Image from 'next/image'
+import { useRef } from 'react'
 
-import { motion } from 'framer-motion'
-import { ArrowUpRight, MapPin } from 'lucide-react'
+import { useGSAP } from '@gsap/react'
+import { gsap } from 'gsap'
+import { SplitText } from 'gsap/SplitText'
+import { ArrowUpRight, ChevronDown, MapPin } from 'lucide-react'
 import { FaGithub, FaLinkedinIn } from 'react-icons/fa6'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
 export default function Hero() {
+  const containerRef = useRef<HTMLElement>(null)
+  const titleRef = useRef<HTMLHeadingElement>(null)
+
+  useGSAP(
+    () => {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+      if (!titleRef.current) return
+
+      const split = SplitText.create(titleRef.current, {
+        type: 'chars',
+        mask: 'chars',
+      })
+
+      // un-hide the containers (CSS keeps them invisible until this runs);
+      // the from-tweens below hide each child before the first paint
+      gsap.set(['.hero-content', '.hero-scroll-hint'], { autoAlpha: 1 })
+
+      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } })
+
+      tl.from('.hero-badge', { y: 30, autoAlpha: 0, duration: 0.6 })
+        .from(
+          split.chars,
+          {
+            yPercent: 120,
+            stagger: 0.035,
+            duration: 0.8,
+          },
+          '-=0.3'
+        )
+        .from(
+          '.hero-copy',
+          { y: 30, autoAlpha: 0, duration: 0.6, stagger: 0.12 },
+          '-=0.4'
+        )
+        .from('.hero-actions', { y: 30, autoAlpha: 0, duration: 0.6 }, '-=0.3')
+        .from(
+          '.hero-avatar',
+          { scale: 0.8, autoAlpha: 0, duration: 0.9, ease: 'power2.out' },
+          '-=0.7'
+        )
+        .from('.hero-scroll-hint', { autoAlpha: 0, duration: 0.6 }, '-=0.2')
+
+      // gentle idle float for the avatar
+      gsap.to('.hero-avatar', {
+        y: -14,
+        duration: 2.6,
+        ease: 'sine.inOut',
+        yoyo: true,
+        repeat: -1,
+      })
+
+      // content drifts up and fades as you scroll away
+      gsap.to('.hero-content', {
+        yPercent: -12,
+        autoAlpha: 0,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: containerRef.current,
+          start: 'center center',
+          end: 'bottom top',
+          scrub: true,
+        },
+      })
+
+      return () => split.revert()
+    },
+    { scope: containerRef }
+  )
+
   return (
     <main
+      ref={containerRef}
       id='home'
-      className='relative container flex min-h-[calc(100dvh-12rem)] flex-col items-center justify-center gap-4 px-4 pt-22 pb-6 md:flex-row md:gap-6 md:px-12 md:py-8 md:pt-16'
+      className='relative flex min-h-dvh items-center overflow-hidden'
     >
-      <div className='flex w-full flex-2 items-center'>
-        <div className='pointer-events-none absolute inset-0 overflow-hidden'>
-          <motion.div
-            animate={{
-              scale: [1, 1.1, 1],
-              opacity: [0.05, 0.1, 0.05],
-            }}
-            transition={{
-              duration: 8,
-              repeat: Infinity,
-              repeatType: 'reverse',
-            }}
-            initial={{ opacity: 0 }}
-            className='bg-primary absolute top-1/4 left-1/4 h-64 w-64 rounded-full blur-3xl'
-          />
-        </div>
-        <div className='relative'>
-          <div className='mx-auto max-w-5xl'>
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              className='mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3'
+      <div className='hero-content relative container flex flex-col items-center gap-10 pt-24 pb-16 md:flex-row md:gap-6'>
+        <div className='w-full md:flex-[3]'>
+          <div className='hero-badge mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3'>
+            <Badge
+              variant='outline'
+              className='bg-primary/10 border-primary/25 text-primary w-fit px-4 py-1.5 text-sm'
             >
-              <Badge
-                variant='outline'
-                className='bg-primary/10 border-primary/20 w-fit px-4 py-1.5 text-sm'
-              >
-                <span>Frontend Developer</span>
-              </Badge>
-              <div className='text-muted-foreground flex items-center gap-2 text-sm'>
-                <MapPin size={14} />
-                <span>Armenia</span>
-              </div>
-            </motion.div>
-            <motion.h1
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.1 }}
-              className='mb-3 text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl'
-            >
-              Hi, I&apos;m <span className='text-primary'>Lalvar</span>
-            </motion.h1>
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.2 }}
-              className='text-muted-foreground mb-2 max-w-3xl text-lg md:text-xl'
-            >
-              Frontend Developer with 4+ years of experience specializing in{' '}
-              <span className='text-foreground font-semibold'>
-                React, Next.js, Vue.js
-              </span>
-              , and modern web development. I build responsive, accessible, and
-              high-performance web applications.
-            </motion.p>
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.3 }}
-              className='text-muted-foreground mb-4 max-w-3xl text-base md:text-lg'
-            >
-              Currently working at <span className='font-medium'>Shiftr</span>{' '}
-              as a Frontend Developer, building e-commerce platforms and custom
-              dashboards.
-            </motion.p>
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.4 }}
-              className='flex flex-col gap-4 md:flex-row md:flex-wrap'
-            >
-              <div className='order-1 flex w-full gap-4 md:contents'>
-                <Button
-                  variant='secondary'
-                  size='lg'
-                  asChild
-                  className='max-md:flex-1 md:order-2'
-                >
-                  <a
-                    href='https://github.com/lLalvar'
-                    target='_blank'
-                    rel='noopener noreferrer'
-                    className='flex items-center gap-2'
-                  >
-                    <FaGithub className='size-4 shrink-0' aria-hidden />
-                    GitHub
-                  </a>
-                </Button>
-                <Button
-                  variant='outline'
-                  size='lg'
-                  asChild
-                  className='max-md:flex-1 md:order-3'
-                >
-                  <a
-                    href='https://linkedin.com/in/lalvar'
-                    target='_blank'
-                    rel='noopener noreferrer'
-                    className='flex items-center gap-2'
-                  >
-                    <FaLinkedinIn className='size-4 shrink-0' aria-hidden />
-                    LinkedIn
-                  </a>
-                </Button>
-              </div>
+              <span>Frontend Developer</span>
+            </Badge>
+            <div className='text-muted-foreground flex items-center gap-2 text-base'>
+              <MapPin size={15} />
+              <span>Armenia</span>
+            </div>
+          </div>
+
+          <h1
+            ref={titleRef}
+            className='font-display mb-6 text-5xl leading-[1.05] font-bold tracking-tight sm:text-6xl lg:text-8xl'
+          >
+            Hi, I&apos;m <span className='text-gradient'>Lalvar</span>
+          </h1>
+
+          <p className='hero-copy text-muted-foreground mb-3 max-w-2xl text-lg md:text-xl'>
+            Frontend Developer with 4+ years of experience specializing in{' '}
+            <span className='text-foreground font-semibold'>
+              React, Next.js, Vue.js
+            </span>
+            , and modern web development. I build responsive, accessible, and
+            high-performance web applications.
+          </p>
+          <p className='hero-copy text-muted-foreground mb-8 max-w-2xl text-base md:text-lg'>
+            Currently working at{' '}
+            <span className='text-foreground font-medium'>Shiftr</span> as a
+            Frontend Developer, building e-commerce platforms and custom
+            dashboards.
+          </p>
+
+          <div className='hero-actions flex flex-col gap-4 md:flex-row md:flex-wrap'>
+            <div className='order-1 flex w-full gap-4 md:contents'>
               <Button
+                variant='secondary'
                 size='lg'
                 asChild
-                className='order-2 w-full md:order-1 md:w-auto'
+                className='glass max-md:flex-1 md:order-2'
               >
-                <a href='#projects' className='flex items-center gap-2'>
-                  View Projects
-                  <span>
-                    <ArrowUpRight size={16} />
-                  </span>
+                <a
+                  href='https://github.com/lLalvar'
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  className='flex items-center gap-2'
+                >
+                  <FaGithub className='size-4 shrink-0' aria-hidden />
+                  GitHub
                 </a>
               </Button>
-            </motion.div>
+              <Button
+                variant='outline'
+                size='lg'
+                asChild
+                className='glass max-md:flex-1 md:order-3'
+              >
+                <a
+                  href='https://linkedin.com/in/lalvar'
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  className='flex items-center gap-2'
+                >
+                  <FaLinkedinIn className='size-4 shrink-0' aria-hidden />
+                  LinkedIn
+                </a>
+              </Button>
+            </div>
+            <Button
+              size='lg'
+              asChild
+              className='glow-ring order-2 w-full md:order-1 md:w-auto'
+            >
+              <a href='#projects' className='flex items-center gap-2'>
+                View Projects
+                <span>
+                  <ArrowUpRight size={16} />
+                </span>
+              </a>
+            </Button>
+          </div>
+        </div>
+
+        {/* Avatar floating in front of the orb */}
+        <div className='hero-avatar relative flex w-[55%] items-center justify-center md:w-auto md:flex-[2]'>
+          <div className='glow-ring border-primary/30 relative overflow-hidden rounded-full border'>
+            <Image
+              src='/avatar.webp'
+              alt="Lalvar's Avatar"
+              width={380}
+              height={380}
+              className='object-cover brightness-95'
+              priority
+            />
           </div>
         </div>
       </div>
-      {/* Avatar Section */}
-      <motion.div
-        className='relative flex aspect-square w-[60%] flex-1 items-center justify-center md:w-auto'
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.5, delay: 0.3 }}
-      >
-        <div className='border-background relative overflow-hidden rounded-full border-2 shadow-lg'>
-          <Image
-            src='/avatar.webp'
-            alt="Lalvar's Avatar"
-            width={400}
-            height={400}
-            className='object-cover transition-transform duration-300 hover:scale-105 dark:brightness-90'
-            priority
-          />
-        </div>
-      </motion.div>
+
+      {/* scroll hint */}
+      <div className='hero-scroll-hint text-muted-foreground absolute bottom-6 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-1 text-xs tracking-widest uppercase md:flex'>
+        <span>Scroll</span>
+        <ChevronDown size={16} className='animate-bounce' />
+      </div>
     </main>
   )
 }

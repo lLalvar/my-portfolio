@@ -15,11 +15,13 @@ const images = [
 export function mainMetadata(): Metadata {
   return {
     metadataBase,
-    title: 'Lalvar | Frontend Developer - React, Next.js, Vue.js Specialist',
+    title:
+      'Lalvar Mnatsakanyan | Frontend Developer - React, Next.js, Vue.js Specialist',
     description:
       'Frontend Developer with 4+ years of experience specializing in React, Next.js, Vue.js, and modern web development. Currently at Shiftr, building e-commerce platforms and custom dashboards. Based in Armenia.',
     keywords: [
       'Lalvar',
+      'Lalvar Mnatsakanyan',
       'Frontend Developer',
       'React Developer',
       'Next.js Developer',
@@ -40,21 +42,24 @@ export function mainMetadata(): Metadata {
       'Web Development Armenia',
       'Frontend Developer Portfolio',
     ].join(', '),
-    authors: [{ name: 'Lalvar' }],
+    authors: [{ name: 'Lalvar Mnatsakanyan', url: APP_URL }],
     category: 'portfolio',
     openGraph: {
-      title: 'Lalvar | Frontend Developer - React, Next.js, Vue.js Specialist',
+      title:
+        'Lalvar Mnatsakanyan | Frontend Developer - React, Next.js, Vue.js Specialist',
       description:
         'Frontend Developer with 4+ years of experience building responsive, accessible, and high-performance web applications. Specializing in React, Next.js, Vue.js, TypeScript, and modern web technologies.',
       images,
       type: 'profile',
+      firstName: 'Lalvar',
+      lastName: 'Mnatsakanyan',
       siteName,
       url: APP_URL,
       locale: 'en_US',
     },
     twitter: {
       card: 'summary_large_image',
-      title: 'Lalvar | Frontend Developer Portfolio',
+      title: 'Lalvar Mnatsakanyan | Frontend Developer Portfolio',
       description:
         'Frontend Developer with 4+ years of experience in React, Next.js, Vue.js, and modern web development.',
       images: images.map((img) => `${APP_URL}${img.url}`),

@@ -5,7 +5,11 @@ export function generateSiteJsonLd(): object {
   return {
     '@context': 'https://schema.org',
     '@type': 'Person',
-    name: 'Lalvar',
+    name: 'Lalvar Mnatsakanyan',
+    alternateName: 'Lalvar',
+    givenName: 'Lalvar',
+    familyName: 'Mnatsakanyan',
+    email: 'mailto:mnacakanyan.lalvar@gmail.com',
     jobTitle: 'Frontend Developer',
     description:
       'Frontend Developer with 4+ years of experience specializing in React, Next.js, Vue.js, and modern web development. Currently working at Shiftr, building e-commerce platforms and custom dashboards.',

@@ -4,8 +4,7 @@ import Image from 'next/image'
 import { useEffect, useState } from 'react'
 
 import { AnimatePresence, motion } from 'framer-motion'
-import { Menu, Moon, Sun, X } from 'lucide-react'
-import { useTheme } from 'next-themes'
+import { Menu, X } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -14,21 +13,16 @@ import FunNavLink from './FunNavLink'
 import MobileNavLink from './MobileNavLink'
 
 export default function Header({ activeSection }: { activeSection: string }) {
-  const { setTheme, resolvedTheme } = useTheme()
-  const [localTheme, setLocalTheme] = useState<string | undefined>()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [isSpinning, setIsSpinning] = useState(false)
-
-  const toggleTheme = () => {
-    setLocalTheme(localTheme === 'dark' ? 'light' : 'dark')
-    setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')
-  }
+  const [scrolled, setScrolled] = useState(false)
 
   useEffect(() => {
-    if (resolvedTheme) {
-      setLocalTheme(resolvedTheme)
-    }
-  }, [resolvedTheme])
+    const handleScroll = () => setScrolled(window.scrollY > 24)
+    handleScroll()
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
 
   const toggleSpin = () => {
     if (!isSpinning) {
@@ -40,7 +34,14 @@ export default function Header({ activeSection }: { activeSection: string }) {
   }
 
   return (
-    <header className='bg-background/80 border-border fixed top-0 left-0 z-40 h-17 w-full border-b backdrop-blur-md'>
+    <header
+      className={cn(
+        'fixed top-0 left-0 z-40 h-17 w-full transition-all duration-300',
+        scrolled
+          ? 'bg-background/70 border-border/60 border-b backdrop-blur-md'
+          : 'border-b border-transparent bg-transparent'
+      )}
+    >
       <div className='container flex items-center justify-between py-4 md:max-w-[90rem]'>
         <motion.div
           initial={{ opacity: 0 }}
@@ -62,10 +63,10 @@ export default function Header({ activeSection }: { activeSection: string }) {
               alt='Logo'
               width={24}
               height={24}
-              className='dark:brightness-90'
+              className='brightness-90'
             />
           </motion.div>
-          <span className='text-2xl font-bold tracking-tight select-none'>
+          <span className='font-display text-2xl font-bold tracking-tight select-none'>
             alvar
           </span>
         </motion.div>
@@ -87,39 +88,10 @@ export default function Header({ activeSection }: { activeSection: string }) {
           <FunNavLink href='#skills' isActive={activeSection === 'skills'}>
             Skills
           </FunNavLink>
-
-          <motion.div
-            whileHover={{ rotate: 180 }}
-            transition={{ duration: 0.3 }}
-          >
-            <Button
-              variant='ghost'
-              size='icon'
-              onClick={toggleTheme}
-              className={cn('ms-2 rounded-full', !localTheme && 'opacity-0')}
-              aria-label='Toggle theme'
-            >
-              {localTheme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
-            </Button>
-          </motion.div>
         </div>
 
         {/* Mobile menu button */}
         <div className='flex items-center md:hidden'>
-          <motion.div
-            whileHover={{ rotate: 180 }}
-            transition={{ duration: 0.3 }}
-          >
-            <Button
-              variant='ghost'
-              size='icon'
-              onClick={toggleTheme}
-              className={cn('ms-2', !localTheme && 'opacity-0')}
-              aria-label='Toggle theme'
-            >
-              {localTheme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
-            </Button>
-          </motion.div>
           <Button
             variant='ghost'
             size='icon'
@@ -139,7 +111,7 @@ export default function Header({ activeSection }: { activeSection: string }) {
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.3 }}
-            className='bg-card border-border w-full overflow-hidden border-b md:hidden'
+            className='glass w-full overflow-hidden border-b md:hidden'
           >
             <div className='container flex flex-col space-y-4 py-4'>
               <MobileNavLink

@@ -1,24 +1,24 @@
 'use client'
 
 import Link from 'next/link'
+import { useRef } from 'react'
 
-import { motion } from 'framer-motion'
+import { useGSAP } from '@gsap/react'
+import { gsap } from 'gsap'
 import {
-  BarChart3,
   Bot,
   Calculator,
   Code,
   LayoutDashboard,
   Rocket,
   ShoppingCart,
-  Sparkles,
   TrendingUp,
   UtensilsCrossed,
   Wine,
 } from 'lucide-react'
 
 import FunProjectCard from '@/components/FunProjectCard'
-import { Badge } from '@/components/ui/badge'
+import SectionHeading from '@/components/SectionHeading'
 import { buttonVariants } from '@/components/ui/button'
 
 const projects = [
@@ -121,47 +121,66 @@ const projects = [
 ]
 
 export default function Projects() {
+  const containerRef = useRef<HTMLElement>(null)
+
+  useGSAP(
+    () => {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+      // cards rise in with a slight alternating drift as they enter
+      gsap.utils.toArray<HTMLElement>('.project-item').forEach((item, i) => {
+        gsap.from(item, {
+          y: 80,
+          autoAlpha: 0,
+          rotate: i % 2 === 0 ? -1.5 : 1.5,
+          duration: 0.9,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: item,
+            start: 'top 85%',
+          },
+        })
+      })
+
+      gsap.from('.projects-cta', {
+        y: 30,
+        autoAlpha: 0,
+        duration: 0.6,
+        ease: 'power3.out',
+        scrollTrigger: {
+          trigger: '.projects-cta',
+          start: 'top 90%',
+        },
+      })
+    },
+    { scope: containerRef }
+  )
+
   return (
-    <section id='projects' className='relative py-8 md:py-12'>
+    <section
+      ref={containerRef}
+      id='projects'
+      className='relative py-16 md:py-24'
+    >
+      <div className='bg-primary/5 pointer-events-none absolute top-1/3 -right-32 h-96 w-96 rounded-full blur-3xl' />
+
       <div className='relative container'>
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-          className='mb-6 max-w-xl'
-        >
-          <Badge
-            variant='outline'
-            className='bg-muted/50 border-muted mb-3 gap-2 px-4 py-1.5 text-sm'
-          >
-            <Code size={14} />
-            <span>Projects</span>
-          </Badge>
-          <h2 className='mb-3 text-4xl font-bold tracking-tight md:text-5xl'>
-            Featured Projects
-          </h2>
-          <p className='text-muted-foreground text-lg'>
-            A collection of projects showcasing my skills in building modern web
-            applications with React, Next.js, Vue.js, and more.
-          </p>
-        </motion.div>
+        <SectionHeading
+          icon={Code}
+          label='Projects'
+          title='Featured Projects'
+          description='A collection of projects showcasing my skills in building modern web applications with React, Next.js, Vue.js, and more.'
+        />
 
         <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
-          {projects.map((project, index) => (
-            <motion.div
-              key={project.id}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4, delay: index * 0.05 }}
-            >
+          {projects.map((project) => (
+            <div key={project.id} className='project-item'>
               <FunProjectCard project={project} />
-            </motion.div>
+            </div>
           ))}
         </div>
 
-        <div className='mt-6 flex justify-center'>
+        <div className='projects-cta mt-10 flex justify-center'>
           <Link
             href='https://github.com/lLalvar'
             target='_blank'

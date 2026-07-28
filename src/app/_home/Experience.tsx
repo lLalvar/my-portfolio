@@ -1,6 +1,12 @@
-import { motion } from 'framer-motion'
+'use client'
+
+import { useRef } from 'react'
+
+import { useGSAP } from '@gsap/react'
+import { gsap } from 'gsap'
 import { Briefcase, Calendar, MapPin } from 'lucide-react'
 
+import SectionHeading from '@/components/SectionHeading'
 import { Badge } from '@/components/ui/badge'
 
 const experiences = [
@@ -49,82 +55,120 @@ const experiences = [
 ]
 
 export default function Experience() {
-  return (
-    <section id='experience' className='relative py-8 md:py-12'>
-      <div className='container'>
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-          className='mb-6 max-w-2xl'
-        >
-          <Badge
-            variant='outline'
-            className='border-muted bg-muted/50 mb-3 gap-2 px-4 py-1.5 text-sm'
-          >
-            <Briefcase size={14} />
-            <span>Work Experience</span>
-          </Badge>
-          <h2 className='mb-3 text-4xl font-bold tracking-tight md:text-5xl'>
-            Professional Experience
-          </h2>
-          <p className='text-muted-foreground text-lg'>
-            My journey as a frontend developer, building scalable applications
-            and collaborating with teams.
-          </p>
-        </motion.div>
+  const containerRef = useRef<HTMLElement>(null)
 
-        <div className='relative space-y-4'>
-          {experiences.map((exp, index) => (
-            <motion.div
-              key={exp.company}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: index * 0.1 }}
-              className='bg-card border-border relative rounded-lg border p-6 md:p-8'
-            >
-              <div className='mb-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between'>
-                <div>
-                  <h3 className='text-xl font-bold'>{exp.role}</h3>
-                  <div className='text-muted-foreground mt-1 flex flex-wrap items-center gap-3 text-sm'>
-                    <span className='font-medium'>{exp.company}</span>
-                    <span>•</span>
-                    <div className='flex items-center gap-1'>
-                      <MapPin size={14} />
-                      <span>{exp.location}</span>
+  useGSAP(
+    () => {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+      // timeline line draws itself as you scroll through the section
+      gsap.from('.exp-line', {
+        scaleY: 0,
+        transformOrigin: 'top center',
+        ease: 'none',
+        scrollTrigger: {
+          trigger: '.exp-list',
+          start: 'top 70%',
+          end: 'bottom 60%',
+          scrub: 0.6,
+        },
+      })
+
+      gsap.utils.toArray<HTMLElement>('.exp-card').forEach((card) => {
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: card,
+            start: 'top 78%',
+          },
+        })
+        tl.from(card, {
+          y: 60,
+          autoAlpha: 0,
+          duration: 0.8,
+          ease: 'power3.out',
+        }).from(
+          card.querySelector('.exp-dot'),
+          { scale: 0, duration: 0.4, ease: 'back.out(2.5)' },
+          '-=0.5'
+        )
+      })
+    },
+    { scope: containerRef }
+  )
+
+  return (
+    <section
+      ref={containerRef}
+      id='experience'
+      className='relative py-16 md:py-24'
+    >
+      {/* faint ember glow behind the section */}
+      <div className='bg-primary/5 pointer-events-none absolute top-1/4 -left-32 h-96 w-96 rounded-full blur-3xl' />
+
+      <div className='container'>
+        <SectionHeading
+          icon={Briefcase}
+          label='Work Experience'
+          title='Professional Experience'
+          description='My journey as a frontend developer, building scalable applications and collaborating with teams.'
+        />
+
+        <div className='exp-list relative'>
+          {/* the scroll-drawn timeline */}
+          <div className='exp-line via-primary/60 to-primary/10 from-primary absolute top-2 bottom-2 left-[7px] hidden w-px bg-gradient-to-b md:block' />
+
+          <div className='space-y-8 md:pl-12'>
+            {experiences.map((exp) => (
+              <div key={exp.company} className='exp-card group relative'>
+                <div className='exp-dot bg-primary glow-ring absolute top-8 -left-[49px] hidden h-[15px] w-[15px] rounded-full md:block' />
+
+                <div className='glass hover:border-primary/25 relative rounded-xl p-6 transition-colors duration-300 md:p-8'>
+                  <div className='mb-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between'>
+                    <div>
+                      <h3 className='font-display text-xl font-bold'>
+                        {exp.role}
+                      </h3>
+                      <div className='text-muted-foreground mt-1 flex flex-wrap items-center gap-3 text-base'>
+                        <span className='text-primary font-medium'>
+                          {exp.company}
+                        </span>
+                        <span>•</span>
+                        <div className='flex items-center gap-1'>
+                          <MapPin size={14} />
+                          <span>{exp.location}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className='text-muted-foreground flex items-center gap-2 text-base'>
+                      <Calendar size={15} />
+                      <span>{exp.period}</span>
                     </div>
                   </div>
-                </div>
-                <div className='text-muted-foreground flex items-center gap-2 text-sm'>
-                  <Calendar size={14} />
-                  <span>{exp.period}</span>
+
+                  <ul className='text-muted-foreground mb-4 space-y-2 text-base'>
+                    {exp.description.map((item, idx) => (
+                      <li key={idx} className='flex gap-2'>
+                        <span className='text-primary mt-1.5'>•</span>
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className='flex flex-wrap gap-2'>
+                    {exp.technologies.map((tech) => (
+                      <Badge
+                        key={tech}
+                        variant='secondary'
+                        className='bg-muted px-3 py-1 text-sm'
+                      >
+                        {tech}
+                      </Badge>
+                    ))}
+                  </div>
                 </div>
               </div>
-
-              <ul className='text-muted-foreground mb-4 space-y-2 text-sm'>
-                {exp.description.map((item, idx) => (
-                  <li key={idx} className='flex gap-2'>
-                    <span className='text-primary mt-1.5'>•</span>
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <div className='flex flex-wrap gap-2'>
-                {exp.technologies.map((tech) => (
-                  <Badge
-                    key={tech}
-                    variant='secondary'
-                    className='bg-muted text-xs'
-                  >
-                    {tech}
-                  </Badge>
-                ))}
-              </div>
-            </motion.div>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
     </section>
