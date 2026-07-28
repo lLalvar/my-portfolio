@@ -131,7 +131,7 @@ export default function Header({
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.3 }}
-            className='glass w-full overflow-hidden border-b md:hidden'
+            className='bg-background/95 border-border/60 w-full overflow-hidden border-b backdrop-blur-xl md:hidden'
           >
             <div className='container flex flex-col space-y-4 py-4'>
               <MobileNavLink
