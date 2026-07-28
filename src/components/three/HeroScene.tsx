@@ -20,7 +20,8 @@ function EmberOrb() {
   return (
     <Float speed={1.4} rotationIntensity={0.4} floatIntensity={0.9}>
       <mesh ref={meshRef}>
-        <icosahedronGeometry args={[1.7, 48]} />
+        {/* detail 20 ≈ 8.8k tris — visually identical to 48 (48k tris) once distorted */}
+        <icosahedronGeometry args={[1.7, 20]} />
         <MeshDistortMaterial
           color='#241512'
           emissive='#ff5c1f'
@@ -79,17 +80,20 @@ function Rig({
     )
     const p = Math.min(window.scrollY / maxScroll, 1)
 
-    // serpentine path: sweeps across the screen ~2 times on the way down
-    const tx = baseX * Math.cos(p * Math.PI * 2.2) + pointer.current.x * 0.35
-    const ty = Math.sin(p * Math.PI * 3) * 1.1 + pointer.current.y * 0.2
+    // serpentine path that ends dead-center: cos(2.5π) = 0
+    const tx = baseX * Math.cos(p * Math.PI * 2.5) + pointer.current.x * 0.35
+    // weaves vertically, then sinks so it ends as a sunrise behind the footer
+    const ty =
+      Math.sin(p * Math.PI * 3) * 1.0 - 2.1 * p * p + pointer.current.y * 0.2
     const tz = -1.6 * Math.sin(p * Math.PI)
 
     g.position.x = THREE.MathUtils.damp(g.position.x, tx, 2.5, delta)
     g.position.y = THREE.MathUtils.damp(g.position.y, ty, 2.5, delta)
     g.position.z = THREE.MathUtils.damp(g.position.z, tz, 2.5, delta)
 
-    // full size at top, shrinks mid-page, swells back for the footer CTA
-    const targetScale = 0.72 + 0.28 * Math.cos(p * Math.PI * 2)
+    // full size at top, shrinks mid-page, comes back a bit smaller at the end
+    const targetScale =
+      (0.72 + 0.28 * Math.cos(p * Math.PI * 2)) * (1 - 0.18 * p)
     g.scale.setScalar(THREE.MathUtils.damp(g.scale.x, targetScale, 2.5, delta))
 
     // spins up a full turn over the journey
@@ -121,7 +125,7 @@ export default function HeroScene() {
 
   return (
     <Canvas
-      dpr={[1, 1.75]}
+      dpr={[1, 1.5]}
       camera={{ position: [0, 0, 6], fov: 42 }}
       gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
       style={{ background: 'transparent', pointerEvents: 'none' }}

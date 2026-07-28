@@ -88,6 +88,9 @@ export default function Header({ activeSection }: { activeSection: string }) {
           <FunNavLink href='#skills' isActive={activeSection === 'skills'}>
             Skills
           </FunNavLink>
+          <FunNavLink href='/blog' isActive={false}>
+            Blog
+          </FunNavLink>
         </div>
 
         {/* Mobile menu button */}
@@ -142,6 +145,12 @@ export default function Header({ activeSection }: { activeSection: string }) {
               >
                 Skills
               </MobileNavLink>
+              <a
+                href='/blog'
+                className='text-foreground hover:bg-muted/30 hover:text-primary/80 block rounded-md px-4 py-2 font-medium transition-colors'
+              >
+                Blog
+              </a>
             </div>
           </motion.div>
         )}

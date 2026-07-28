@@ -183,6 +183,7 @@ export default function Hero() {
               alt="Lalvar's Avatar"
               width={380}
               height={380}
+              sizes='(max-width: 768px) 55vw, 380px'
               className='object-cover brightness-95'
               priority
             />

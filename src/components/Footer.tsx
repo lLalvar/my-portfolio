@@ -164,6 +164,15 @@ export default function Footer() {
                 >
                   Skills
                 </a>
+                <span className='text-border hidden sm:inline' aria-hidden>
+                  •
+                </span>
+                <a
+                  href='/blog'
+                  className='text-muted-foreground hover:text-foreground text-base transition-colors'
+                >
+                  Blog
+                </a>
               </nav>
             </div>
           </div>
