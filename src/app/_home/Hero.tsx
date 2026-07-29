@@ -11,10 +11,12 @@ import { FaGithub, FaLinkedinIn } from 'react-icons/fa6'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { getYearsOfExperience } from '@/utils/experience'
 
 export default function Hero() {
   const containerRef = useRef<HTMLElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
+  const yearsOfExperience = getYearsOfExperience()
 
   useGSAP(
     () => {
@@ -111,7 +113,8 @@ export default function Hero() {
           </h1>
 
           <p className='hero-copy text-muted-foreground mb-3 max-w-2xl text-lg md:text-xl'>
-            Frontend Developer with 4+ years of experience specializing in{' '}
+            Frontend Developer with {yearsOfExperience}+ years of experience
+            specializing in{' '}
             <span className='text-foreground font-semibold'>
               React, Next.js, Vue.js
             </span>

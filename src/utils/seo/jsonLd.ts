@@ -1,7 +1,10 @@
 import { siteName } from '@/config/seo'
 import { APP_URL } from '@/constants'
+import { getYearsOfExperience } from '@/utils/experience'
 
 export function generateSiteJsonLd(): object {
+  const yearsOfExperience = getYearsOfExperience()
+
   return {
     '@context': 'https://schema.org',
     '@type': 'Person',
@@ -11,8 +14,7 @@ export function generateSiteJsonLd(): object {
     familyName: 'Mnatsakanyan',
     email: 'mailto:mnacakanyan.lalvar@gmail.com',
     jobTitle: 'Frontend Developer',
-    description:
-      'Frontend Developer with 4+ years of experience specializing in React, Next.js, Vue.js, and modern web development. Currently working at Shiftr, building e-commerce platforms and custom dashboards.',
+    description: `Frontend Developer with ${yearsOfExperience}+ years of experience specializing in React, Next.js, Vue.js, and modern web development. Currently working at Shiftr, building e-commerce platforms and custom dashboards.`,
     url: APP_URL,
     image: `${APP_URL}/avatar.webp`,
     address: {
