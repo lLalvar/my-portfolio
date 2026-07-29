@@ -51,14 +51,7 @@ function EmberOrb() {
  * dives deeper and shrinks through the middle sections, then swells
  * back up as you reach the footer. Mouse adds parallax on top.
  */
-function Rig({
-  children,
-  baseX,
-}: {
-  children: React.ReactNode
-  baseX: number
-}) {
-  const groupRef = useRef<THREE.Group>(null)
+function usePointer() {
   const pointer = useRef({ x: 0, y: 0 })
 
   useEffect(() => {
@@ -70,15 +63,77 @@ function Rig({
     return () => window.removeEventListener('pointermove', onMove)
   }, [])
 
+  return pointer
+}
+
+const pageProgress = () => {
+  const maxScroll = Math.max(
+    document.documentElement.scrollHeight - window.innerHeight,
+    1
+  )
+  return Math.min(window.scrollY / maxScroll, 1)
+}
+
+/**
+ * Slow-drifting ember dust. Lives outside the orb's rig on purpose:
+ * the rig rotates with scroll/mouse, and particles far from the pivot
+ * would get slung around like a swarm. This layer only translates,
+ * gently and heavily damped.
+ */
+function ParticleField({ isMobile }: { isMobile: boolean }) {
+  const groupRef = useRef<THREE.Group>(null)
+  const pointer = usePointer()
+
+  useFrame((_, delta) => {
+    const g = groupRef.current
+    if (!g) return
+    const p = pageProgress()
+
+    g.position.x = THREE.MathUtils.damp(
+      g.position.x,
+      pointer.current.x * 0.25,
+      1,
+      delta
+    )
+    // particles rise slowly relative to the content as you scroll down
+    g.position.y = THREE.MathUtils.damp(
+      g.position.y,
+      pointer.current.y * 0.15 + p * 1.2,
+      1,
+      delta
+    )
+  })
+
+  return (
+    <group ref={groupRef}>
+      <Sparkles
+        count={isMobile ? 35 : 70}
+        scale={[12, 8, 5]}
+        size={3.2}
+        speed={0.12}
+        noise={0.4}
+        opacity={0.4}
+        color='#ffb37a'
+      />
+    </group>
+  )
+}
+
+function Rig({
+  children,
+  baseX,
+}: {
+  children: React.ReactNode
+  baseX: number
+}) {
+  const groupRef = useRef<THREE.Group>(null)
+  const pointer = usePointer()
+
   useFrame((_, delta) => {
     const g = groupRef.current
     if (!g) return
 
-    const maxScroll = Math.max(
-      document.documentElement.scrollHeight - window.innerHeight,
-      1
-    )
-    const p = Math.min(window.scrollY / maxScroll, 1)
+    const p = pageProgress()
 
     // serpentine path that ends dead-center: cos(2.5π) = 0
     const tx = baseX * Math.cos(p * Math.PI * 2.5) + pointer.current.x * 0.35
@@ -135,15 +190,8 @@ export default function HeroScene() {
       <pointLight position={[-5, -2, -3]} intensity={25} color='#4d7dff' />
       <Rig baseX={isMobile ? 0 : 1.9}>
         <EmberOrb />
-        <Sparkles
-          count={isMobile ? 60 : 140}
-          scale={[10, 7, 6]}
-          size={2.2}
-          speed={0.35}
-          opacity={0.55}
-          color='#ffb37a'
-        />
       </Rig>
+      <ParticleField isMobile={isMobile} />
       {!isMobile && (
         <EffectComposer>
           <Bloom
