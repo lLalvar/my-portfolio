@@ -1,3 +1,4 @@
+import { GITHUB, LINKEDIN, X } from '@/config/links'
 import { siteName } from '@/config/seo'
 import { APP_URL } from '@/constants'
 import { getYearsOfExperience } from '@/utils/experience'
@@ -14,7 +15,7 @@ export function generateSiteJsonLd(): object {
     familyName: 'Mnatsakanyan',
     email: 'mailto:mnatsakanyan.lalvar@gmail.com',
     jobTitle: 'Frontend Developer',
-    description: `Frontend Developer with ${yearsOfExperience}+ years of experience specializing in React, Next.js, Vue.js, and modern web development. Currently working at Shiftr, building e-commerce platforms and custom dashboards.`,
+    description: `Frontend Developer with ${yearsOfExperience} years of experience specializing in React, Next.js, Vue.js, and modern web development. Currently working at Shiftr, building e-commerce platforms and custom dashboards.`,
     url: APP_URL,
     image: `${APP_URL}/avatar.webp`,
     address: {
@@ -40,7 +41,7 @@ export function generateSiteJsonLd(): object {
       '@type': 'EducationalOrganization',
       name: 'Yerevan State University',
     },
-    sameAs: ['https://github.com/lLalvar', 'https://linkedin.com/in/lalvar'],
+    sameAs: [GITHUB, LINKEDIN, X],
     worksFor: {
       '@type': 'Organization',
       name: 'Shiftr',

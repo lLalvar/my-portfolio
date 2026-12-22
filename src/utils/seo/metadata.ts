@@ -51,7 +51,7 @@ export function mainMetadata(): Metadata {
     category: 'portfolio',
     openGraph: {
       title: TITLE,
-      description: `Frontend Developer with ${yearsOfExperience}+ years of experience building responsive, accessible, and high-performance web applications. Specializing in React, Next.js, Vue.js, TypeScript, and modern web technologies.`,
+      description: `Frontend Developer with ${yearsOfExperience} years of experience building responsive, accessible, and high-performance web applications. Specializing in React, Next.js, Vue.js, TypeScript, and modern web technologies.`,
       images,
       type: 'profile',
       firstName: 'Lalvar',
@@ -63,7 +63,7 @@ export function mainMetadata(): Metadata {
     twitter: {
       card: 'summary_large_image',
       title: 'Lalvar Mnatsakanyan | Frontend Developer Portfolio',
-      description: `Frontend Developer with ${yearsOfExperience}+ years of experience in React, Next.js, Vue.js, and modern web development.`,
+      description: `Frontend Developer with ${yearsOfExperience} years of experience in React, Next.js, Vue.js, and modern web development.`,
       images: images.map((img) => `${APP_URL}${img.url}`),
     },
     alternates: {

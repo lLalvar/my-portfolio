@@ -1,4 +1,4 @@
-// The first job in Experience.tsx started in January 2021.
+// Work started in February 2021. Counted by calendar year, so 2026 is the sixth.
 const START_YEAR = 2021
 
 /** Full years of work, counting the current month like a CV does. */

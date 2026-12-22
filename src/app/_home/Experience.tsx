@@ -5,7 +5,7 @@ const jobs = [
   {
     company: 'Shiftr',
     place: 'Remote',
-    period: 'October 2024 to now',
+    period: 'March 2025 to now',
     work: [
       'Build online stores with Next.js, with a focus on page speed and SEO',
       'Built admin and customer dashboards for a beverage distributor',
@@ -16,7 +16,7 @@ const jobs = [
   {
     company: 'LT Coding',
     place: 'Ijevan, Armenia',
-    period: 'January 2023 to May 2025',
+    period: 'August 2023 to March 2025',
     work: [
       'Built responsive web apps with React, Next.js and Vue',
       'Worked with designers to make interfaces accessible',
@@ -27,7 +27,7 @@ const jobs = [
   {
     company: 'Self-employed',
     place: 'Remote',
-    period: 'January 2021 to January 2023',
+    period: 'February 2021 to now',
     work: [
       'Built responsive web apps for clients with React and Vue',
       'Made component libraries that several projects shared',
