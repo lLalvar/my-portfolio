@@ -2,6 +2,7 @@
 
     blender -b --factory-startup -P build.py -- <work folder> preview [x,y,z tx,ty,tz fov name]...
     blender -b --factory-startup -P build.py -- <work folder> bake [size] [samples]
+    blender -b --factory-startup -P build.py -- <work folder> check
 """
 
 import json
@@ -17,6 +18,7 @@ from mathutils import Matrix, Vector
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import devices  # noqa: E402
+from check import inside_out, loose  # noqa: E402
 from shapes import PARTS, material  # noqa: E402
 
 args = sys.argv[sys.argv.index("--") + 1 :]
@@ -55,7 +57,6 @@ def materials():
     material("glass", "#08090b", 0.06)
     material("usb", "#2a6fb5", 0.5)
     material("trim", "#efeeec", 0.5)
-    material("sticker_yellow", "#e8b53a", 0.5)
     material("diffuser", "#f6f5f2", 0.9)
     material("mat", "#ffffff", 0.75, texture=tex / "mat.png")
     material("pad", "#ffffff", 0.8, texture=tex / "pad.png")
@@ -64,10 +65,6 @@ def materials():
     material("wall", "#e1e5e6", 0.95)
     for name, color in {
         "legend": "#6d655c",
-        "legend_black": "#1b1b1b",
-        "sticker_red": "#d8273f",
-        "sticker_mix": "#8a2a66",
-        "sticker_blue": "#3a2f8f",
         "silver": "#c9cacc",
         "dim": "#55565a",
         "led_green": "#3dff7c",
@@ -76,7 +73,7 @@ def materials():
         material(name, color, 0.6)
     for name, file in {
         "screen_main": "screen-ruler",
-        "screen_top": "screen-calculator",
+        "screen_top": "screen-dashboard",
         "screen_side": "screen-steady-reps",
         "screen_tablet": "screen-edge-panels",
     }.items():
@@ -191,6 +188,18 @@ def bake(size=4096, samples=512):
             bpy.ops.uv.smart_project(
                 angle_limit=math.radians(60), island_margin=0.0006, area_weight=0.6
             )
+            # Now and then two surfaces get the same spot, and a hidden one
+            # paints the other black. Give those their own place.
+            scene.tool_settings.use_uv_select_sync = True
+            bpy.ops.uv.select_overlap()
+            o.update_from_editmode()
+            shared = sum(p.select for p in o.data.polygons)
+            print("faces that shared a spot", shared)
+            if shared:
+                bpy.ops.uv.smart_project(angle_limit=math.radians(30), island_margin=0.0006)
+                bpy.ops.mesh.select_all(action="SELECT")
+                bpy.ops.uv.average_islands_scale()
+                bpy.ops.uv.pack_islands(rotate=True, margin=0.0006, margin_method="FRACTION")
             bpy.ops.object.mode_set(mode="OBJECT")
             print("unwrapped in", round(time.time() - start), "s")
         else:
@@ -244,6 +253,14 @@ def export():
 start = time.time()
 materials()
 devices.build()
+solid = [*PARTS["room"], *(o for g, v in PARTS.items() if g not in ("room", "ink") for o in v)]
+hanging, turned = loose(solid), inside_out(solid)
+if turned:
+    print("INSIDE OUT", turned)
+for names, where in hanging:
+    print("LOOSE at", where, names)
+if MODE == "check" or hanging or turned:
+    sys.exit(bool(hanging or turned))
 objects = join()
 print("modelled in", round(time.time() - start), "s")
 lights()

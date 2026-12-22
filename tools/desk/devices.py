@@ -8,6 +8,7 @@ import math
 import bmesh
 import bpy
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 from shapes import (
     ID,
@@ -29,6 +30,7 @@ from shapes import (
 )
 
 TOP = 75.4  # surface of the desk mat
+HALF = 70  # half the width of the desk; mine is 120 cm, this one has more room
 FRONT = (90, 0, 0)  # turns a spun shape so it faces the chair
 
 SCREENS = {}  # name -> centre, normal, size; read by the web page
@@ -40,6 +42,14 @@ def cut(obj, *cutters):
         mod.object, mod.operation, mod.solver = c, "DIFFERENCE", "EXACT"
     graph = bpy.context.evaluated_depsgraph_get()
     mesh = bpy.data.meshes.new_from_object(obj.evaluated_get(graph))
+    # faces around a hole can have a hundred corners, and the exporter splits
+    # those into triangles badly
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    big = [f for f in bm.faces if len(f.verts) > 4]
+    bmesh.ops.triangulate(bm, faces=big, quad_method="BEAUTY", ngon_method="BEAUTY")
+    bm.to_mesh(mesh)
+    bm.free()
     obj.modifiers.clear()
     obj.data = mesh
     while len(mesh.materials) > 1:
@@ -77,24 +87,25 @@ def screen(name, w, h, m, bend=0):
 
 
 def desk():
-    outline = rounded([(-55, -30), (55, -30), (55, 30), (-55, 30)], 3, 6)
+    outline = rounded([(-HALF, -30), (HALF, -30), (HALF, 30), (-HALF, 30)], 3, 6)
     prism("black", outline, 2.5, place((0, 72.5, 0)), r=0.35)
-    inner = rounded([(-54.6, -29.6), (54.6, -29.6), (54.6, 29.6), (-54.6, 29.6)], 2.8, 6)
+    w = HALF - 0.4
+    inner = rounded([(-w, -29.6), (w, -29.6), (w, 29.6), (-w, 29.6)], 2.8, 6)
     mat = prism("mat", inner, 0.4, place((0, 75, 0)), r=0.12)
-    map_uv(mat, lambda p: ((p.x + 55) / 110, 1 - (p.z + 30) / 60))
+    map_uv(mat, lambda p: ((p.x + HALF) / (2 * HALF), 1 - (p.z + 30) / 60))
 
-    for x in (-36, 36):
+    for x in (-48, 48):
         box("steel", (8, 50, 5.5), place((x, 47, -2)), r=0.35)
         box("steel", (7, 30, 4.5), place((x, 16, -2)), r=0.35)
         box("steel", (7.5, 3, 58), place((x, 2.6, 0)), r=0.6)
         for z in (-26, 26):
             rod("rubber", (x, 0, z), (x, 1.2, z), 2.2)
-        box("steel", (6, 2.4, 52), place((x, 71.2, 0)), r=0.3)
+        box("steel", (6, 2.6, 52), place((x, 71.3, 0)), r=0.3)
     for z in (-6, 2):
-        box("steel", (72, 4, 2.4), place((0, 70.2, z)), r=0.3)
-    box("plastic", (14, 3, 7), place((40, 70.6, 26)), r=0.6)
+        box("steel", (96, 4, 2.4), place((0, 70.2, z)), r=0.3)
+    box("plastic", (14, 3, 7), place((56, 70.6, 26)), r=0.6)
     for i in range(5):
-        rod("grey", (35.4 + i * 2.3, 70.6, 29.4), (35.4 + i * 2.3, 70.6, 29.8), 0.55)
+        rod("grey", (51.4 + i * 2.3, 70.6, 29.4), (51.4 + i * 2.3, 70.6, 29.8), 0.55)
     box("plastic", (60, 5, 11), place((0, 66, -20)), r=1)
 
 
@@ -133,8 +144,7 @@ def room():
         ),
         (0, 1, 0),
     )
-    s = math.sqrt(0.5) / 168
-    map_uv(floor, lambda p: ((p.x + p.z) * s, (p.x - p.z) * s))
+    map_uv(floor, lambda p: (p.x / 340, p.z / 340))
     # short pieces, since one long strip would squeeze everything else in the
     # baked light into a corner of the picture
     for x in range(-760, 800, 80):
@@ -238,17 +248,22 @@ def light_bar(m):
 
 
 def speaker(x, z, turn, powered):
-    """Edifier MR5: 15.9 x 26.4 cm, copper cone, on a tilted foam wedge."""
+    """Edifier MR5: 15.9 x 26.4 cm, copper cone, on a foam wedge."""
     base = place((x, TOP, z), (0, turn, 0))
-    prism(
+    tilt = 4
+    foam = prism(
         "rubber",
         rounded([(-7, -10), (7, -10), (7, 10.6), (-7, 10.6)], 0.8),
         1.5,
-        base,
         r=0.2,
     )
-    box("red", (13, 0.35, 0.3), base @ place((0, 0.75, 10.6)), r=0.08)
-    m = base @ place((0, 1.9, 0), (-4, 0, 0))
+    # the top of the wedge follows the bottom of the tilted speaker
+    for v in foam.data.vertices:
+        if v.co.y > 0.75:
+            v.co.y += 0.45 + v.co.z * math.tan(math.radians(tilt))
+    foam.data.transform(base)
+    box("red", (13, 0.35, 0.3), base @ place((0, 1.2, 10.6)), r=0.08)
+    m = base @ place((0, 1.9, 0), (-tilt, 0, 0))
     w, h, d = 15.9, 26.4, 24
     f = d / 2
     body = box("speaker", (w, h, d), m @ place((0, h / 2, 0)), r=0.7, seg=4)
@@ -319,7 +334,7 @@ def keycap(m, label, size=1.6):
     box("cap", (size, 0.78, size), m, r=0.2, seg=2, taper=0.84)
     if label:
         s = 0.62 if len(label) == 1 else 0.36
-        text("legend", label, s, m @ place((0, 0.4, 0)))
+        text("legend", label, s, m @ place((0, 0.42, 0)))
 
 
 def glove80(side, x, z, turn):
@@ -365,54 +380,91 @@ def glove80(side, x, z, turn):
         pz += s - stagger[min(max(int(round(col)), 0), 5)]
         return px, py - 0.62, pz
 
-    top = [[shell(c, r) for c in cols] for r in rows]
-    bm = bmesh.new()
-    up = [[bm.verts.new(p) for p in row] for row in top]
-    dn = [[bm.verts.new((p[0], max(p[1] - 1.5, -0.7), p[2])) for p in row] for row in top]
-    R, C = len(rows), len(cols)
-    for g in (up, dn):
-        for j in range(R - 1):
-            for i in range(C - 1):
-                bm.faces.new((g[j][i], g[j][i + 1], g[j + 1][i + 1], g[j + 1][i]))
-    rim = [(0, i) for i in range(C)] + [(j, C - 1) for j in range(1, R)]
-    rim += [(R - 1, i) for i in range(C - 2, -1, -1)] + [(j, 0) for j in range(R - 2, 0, -1)]
-    for (a, b), (c, d) in zip(rim, rim[1:] + rim[:1]):
-        bm.faces.new((up[a][b], up[c][d], dn[c][d], dn[a][b]))
-    add(bm, "white", base)
+    def slab(mat, top, thick, low=-9):
+        """Closed plate under a grid of points, with softened edges."""
+        bm = bmesh.new()
+        up = [[bm.verts.new(p) for p in row] for row in top]
+        dn = [[bm.verts.new((p[0], max(p[1] - thick, low), p[2])) for p in row] for row in top]
+        R, C = len(top), len(top[0])
+        for g in (up, dn):
+            for j in range(R - 1):
+                for i in range(C - 1):
+                    bm.faces.new((g[j][i], g[j][i + 1], g[j + 1][i + 1], g[j + 1][i]))
+        rim = [(0, i) for i in range(C)] + [(j, C - 1) for j in range(1, R)]
+        rim += [(R - 1, i) for i in range(C - 2, -1, -1)] + [(j, 0) for j in range(R - 2, 0, -1)]
+        edges = []
+        for (a, b), (c, d) in zip(rim, rim[1:] + rim[:1]):
+            bm.faces.new((up[a][b], up[c][d], dn[c][d], dn[a][b]))
+            edges += [bm.edges.get((g[a][b], g[c][d])) for g in (up, dn)]
+        # rounding only works when all faces already point the same way
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bmesh.ops.bevel(bm, geom=edges, offset=0.12, segments=2, profile=0.5, affect="EDGES")
+        return add(bm, mat, base)
+
+    body = [slab("white", [[shell(c, r) for c in cols] for r in rows], 1.5, -0.7)]
 
     def mirrored(pts):
         return [(px * flip, pz) for px, pz in (pts if flip > 0 else pts[::-1])]
 
-    # thumb keys sit on their own block, fanned around the palm
-    prism(
-        "white",
-        rounded(mirrored([(1.2, -0.7), (3.4, -3.4), (9.6, 0.4), (7.4, 4.6), (4.4, 3.4), (1.2, 2.2)]), 0.6),
-        1.0,
-        base @ place((0, -0.45, 0)),
-        r=0.25,
-    )
+    # The thumb keys fan around the palm, on a block that grows out of the
+    # corner of the well.
+    cx, cz, block = -1.2, 10.4, 1.6
+
+    def fan(radius, deg):
+        a = math.radians(deg)
+        return cx + radius * math.sin(a), cz - radius * math.cos(a)
+
+    arc = [19.5 + i * 31.5 / 12 for i in range(13)]
+    outline = [fan(14.5, a) for a in arc] + [fan(10.35, a) for a in arc[::-1]]
+    body.append(prism("white", mirrored(outline), block + 0.5, base @ place((0, -0.5, 0)), r=0.18))
     for i, label in enumerate(thumb):
         col, row = i % 3, i // 3
-        a = math.radians(-14 - col * 13)
-        radius = 13.4 - row * 1.85
-        cx, cz = -1.2, 10.4
-        ang = math.radians(27 + col * 8.6 + row * 1.2)
-        px, pz = cx + radius * math.sin(ang), cz - radius * math.cos(ang)
+        px, pz = fan(13.4 - row * 1.85, 27 + col * 8.6 + row * 1.2)
         keycap(
-            base @ place((px * flip, 1.15, pz), (0, math.degrees(a) * flip, 0)),
+            base @ place((px * flip, block + 0.6, pz), (0, (-14 - col * 13) * flip, 0)),
             label,
             1.55,
         )
 
-    palm = mirrored([(-8.4, 2.6), (-2.2, 1.9), (1.4, 2.4), (4.4, 3.6), (6.0, 5.0), (3.0, 10.6), (-8.2, 11.2)])
-    prism("palm", rounded(palm, 0.5), 1.5, base @ place((0, -0.7, 0), (3.5, 0, 0)), r=0.3)
-    if side < 0:
-        for word, mat, dx in (("SH", "sticker_red", -0.95), ("I", "sticker_mix", 0.02), ("FTR", "sticker_blue", 1.2)):
-            text(mat, word, 1.25, base @ place((2.5 + dx, 0.56, 4.9), (3.5, 0, 0)), bold=True)
+    # the palm rest starts at the edge of the well and the thumb block and
+    # slopes down to the front
+    back = [shell(-0.6 + i * 0.4, rows[-1]) for i in range(15)]
+    back = [(px * flip, py, pz) for px, py, pz in back]
+    for i in range(10):
+        px, pz = fan(10.35, 23.5 + i * 3)
+        back.append((px, block, pz))
+    corners = [Vector((-8.3, 11)), Vector((2.6, 10.6)), Vector((7.2, 4.9))]
+    first = (corners[1] - corners[0]).length
+    total = first + (corners[2] - corners[1]).length
+    grid = []
+    for j in range(9):
+        t = j / 8
+        row = []
+        for i, (bx, by, bz) in enumerate(back):
+            way = i / (len(back) - 1) * total
+            f = (
+                corners[0].lerp(corners[1], way / first)
+                if way < first
+                else corners[1].lerp(corners[2], (way - first) / (total - first))
+            )
+            y = (by - 0.12) * (1 - t) + 0.2 * t + 0.35 * math.sin(math.pi * t)
+            row.append(((bx + (f.x - bx) * t) * flip, y, bz - 0.05 + (f.y - bz) * t))
+        grid.append(row)
+    body.append(slab("palm", grid, 1.0))
 
-    for px, pz in ((-7, 10), (2.4, 9.4), (7.2, 2.6), (-7, -8), (2.4, -8.4)):
-        foot = base @ Vector((px * flip, -0.4, pz))
-        rod("white", (foot.x, TOP, foot.z), (foot.x, foot.y, foot.z), 0.5, seg=16)
+    # every foot is as long as it takes to reach the case above it
+    trees = [
+        BVHTree.FromPolygons(
+            [v.co for v in o.data.vertices], [tuple(p.vertices) for p in o.data.polygons]
+        )
+        for o in body
+    ]
+    for px, pz in ((-6.8, 9.6), (2.2, 9.2), (7.6, 1.6), (-7, -7.8), (1.6, -7.8)):
+        foot = base @ Vector((px * flip, 0, pz))
+        start = Vector((foot.x, TOP - 1, foot.z))
+        hits = [t.ray_cast(start, Vector((0, 1, 0)))[0] for t in trees]
+        end = min(h.y for h in hits if h) + 0.3
+        rod("white", (foot.x, TOP, foot.z), (foot.x, end, foot.z), 0.5, seg=16)
         rod("grey", (foot.x, TOP, foot.z), (foot.x, TOP + 0.5, foot.z), 0.75, seg=16)
 
 
@@ -433,9 +485,6 @@ def black_keyboard(x, z, turn):
             x0 += w * u
         for c in range(4):
             box("key", (u - 0.22, 0.8, u - 0.22), m @ place((x0 + 0.35 + u / 2 + c * u, 2.4, -5.1 + row * 2.03)), r=0.18, seg=1, taper=0.9)
-    at = m @ place((11.6, 2.86, 2.6), (0, 2, 0))
-    prism("sticker_yellow", rounded([(-2.6, -0.65), (2.6, -0.65), (2.6, 0.65), (-2.6, 0.65)], 0.5), 0.05, at, r=0)
-    text("legend_black", "CREATIVITY", 0.78, at @ place((0, 0.07, 0)), bold=True)
 
 
 # --------------------------------------------------------------- small things
@@ -443,7 +492,7 @@ def black_keyboard(x, z, turn):
 
 def mouse(x, z, turn):
     """MX Master 3S, pale grey: tall at the back, with a thumb rest on the left."""
-    m = place((x, TOP + 0.35, z), (0, turn, 0))
+    m = place((x, TOP + 0.18, z), (0, turn, 0))
     N, K = 72, 26
 
     def height(px, pz):
@@ -492,7 +541,7 @@ def mouse_pad(x, z):
             a = math.pi * i / 40
             t = j / 8
             r = 12.6 - 4.2 * t
-            rest[j][i] = (r * math.cos(a) * 0.86, 0.3 + 1.5 * math.sin(math.pi * t) * math.sin(a) ** 1.4, r * math.sin(a))
+            rest[j][i] = (r * math.cos(a) * 0.86, 0.1 + 1.7 * (math.sin(math.pi * t) * abs(math.sin(a))) ** 0.75, r * math.sin(a))
     sheet("rubber", rest, m)
 
 
@@ -500,15 +549,18 @@ def interface(x, z, turn):
     """Behringer UMC202HD."""
     m = place((x, TOP, z), (0, turn, 0))
     box("black", (18.5, 4.4, 12), m @ place((0, 2.6, 0)), r=0.35)
+    for px in (-7.5, 7.5):
+        for pz in (-4.5, 4.5):
+            rod("rubber", (px, 0, pz), (px, 0.6, pz), 0.8, m)
     box("steel_light", (18.7, 4.6, 0.5), m @ place((0, 2.6, 6)), r=0.15)
     box("black", (18, 3.9, 0.4), m @ place((0, 2.6, 6.2)), r=0.1)
     text("silver", "behringer", 1.5, m @ place((0, 4.83, 1.5)))
     prism("silver", [(-1.5, -0.6), (0, -3.2), (1.5, -0.6)], 0.03, m @ place((0, 4.8, 0)), r=0)
     prism("black", [(-1.0, -0.85), (0, -2.55), (1.0, -0.85)], 0.04, m @ place((0, 4.81, 0)), r=0)
     for px in (-7.2, -3.4):
-        lathe("steel_light", [(1.35, 0), (1.35, 0.3), (1.15, 0.35), (1.1, 0.1), (0, 0.1)], m @ place((px, 2.6, 6.4), FRONT), 32)
+        lathe("steel_light", [(1.35, 0), (1.35, 0.3), (1.15, 0.35), (1.1, 0.1), (0, 0.1)], m @ place((px, 2.6, 6.35), FRONT), 32)
     for px in (-0.4, 1.8, 4.2, 6.8):
-        rod("plastic", (px, 2.4, 6.4), (px, 2.4, 7.4), 0.72, m, seg=24)
+        rod("plastic", (px, 2.4, 6.2), (px, 2.4, 7.4), 0.72, m, seg=24)
     text("led_red", ".", 2.2, m @ place((7.9, 3.9, 6.42), FRONT))
 
 
@@ -538,7 +590,12 @@ def scissor(points):
         for s in (-1, 1):
             rod("steel", a + side * s, b + side * s, 0.42, seg=12)
         n = (b - a).normalized()
-        spring("steel_light", a + n * 3 + Vector((0, 0, 0.8)), a + n * 13 + Vector((0, 0, 0.8)))
+        up = Vector((0, 0, 0.6))
+        spring("steel_light", a + n * 3 + up, a + n * 13 + up)
+        # the pins that hold the ends of the spring
+        for d in (3, 13):
+            p = a + n * d + up * 0.6
+            rod("steel", p - side * 1.2, p + side * 1.2, 0.3, seg=12)
     for p in points:
         p = Vector(p)
         rod("steel", p - Vector((0, 0, 1.1)), p + Vector((0, 0, 1.1)), 1.7, seg=24)
@@ -561,7 +618,7 @@ def left_arms():
     box("plastic", (7, 5, 2.2), m @ place((0, 0, -2.2)), r=0.6)
     back = m @ Vector((0, 0, -3.6))
     scissor([(-50, TOP + 4.5, -28), (-58, TOP + 27, -27), tuple(back + Vector((0, 0, -6)))])
-    rod("steel_light", back + Vector((0, 0, -6)), back, 0.7)
+    rod("steel_light", back + Vector((0, 0, -6)), m @ Vector((0, 0, -2.4)), 0.7)
 
     # fill light
     clamp(-38, -28)
@@ -570,7 +627,7 @@ def left_arms():
     box("diffuser", (25.4, 17.4, 1.2), m, r=0.55, seg=4)
     back = m @ Vector((0, -9.5, -1.2))
     scissor([(-38, TOP + 4.5, -28), (-54, TOP + 26, -28), (back.x, back.y - 5, back.z - 2)])
-    rod("steel_light", (back.x, back.y - 5, back.z - 2), back, 0.7)
+    rod("steel_light", (back.x, back.y - 5, back.z - 2), m @ Vector((0, -8.4, -1.2)), 0.7)
 
     camera(place((-45, TOP + 44.5, -17), (0, 14, 0)))
 
@@ -587,12 +644,15 @@ def camera(m):
     lathe("glass", [(1.7, 3.85), (1.2, 4.05), (0.6, 4.15), (0, 4.18)], m @ place((0.9, -0.1, 1.6), FRONT), 40)
     lathe("copper", [(3.02, 3.4), (3.06, 3.5), (3.02, 3.6)], m @ place((0.9, -0.1, 1.6), FRONT), 56)
     text("silver", "SONY", 0.8, m @ place((-3.6, 2.3, 1.82), FRONT))
-    for y in (-3.9, 3.9):
-        box("steel", (14, 0.9, 3.4), m @ place((-0.3, y, 0)), r=0.25)
-    for px in (-7, 6.4):
-        box("steel", (0.9, 8.6, 3.4), m @ place((px, 0, 0)), r=0.25)
-    box("wood", (2.6, 9.6, 3.6), m @ place((-9, -0.6, 0)), r=1.1, seg=4)
-    rod("steel", (0, -4.3, 0), (0, -9, -3), 1, m)
+    for y in (-3.6, 3.6):
+        box("steel", (13.1, 0.9, 3.4), m @ place((0, y, 0)), r=0.25)
+    for px in (-6.1, 6.1):
+        box("steel", (0.9, 8.1, 3.4), m @ place((px, 0, 0)), r=0.25)
+    box("wood", (2.6, 9.2, 3.6), m @ place((-7.7, -0.4, 0)), r=1.1, seg=4)
+    # ball head under the cage
+    rod("steel", (0, -5, 0), (0, -3.9, 0), 1.9, m)
+    lathe("steel_light", [(0, -1.2), (0.6, -1.04), (1.04, -0.6), (1.2, 0), (1.04, 0.6), (0.6, 1.04), (0, 1.2)], m @ place((0, -5.8, 0)), 32)
+    rod("steel", (0, -6, 0), (0, -9, -3), 1.1, m)
     a, b = m @ Vector((0, -9, -3)), Vector((-28, TOP + 16, -29))
     rod("steel", a, b, 0.8)
     rod("steel", b, (-28, TOP, -28), 0.8)
@@ -631,13 +691,13 @@ def microphone():
     joint = head + down * 5.6
     rod("black", head + down * 4.6, joint + down * 1.6, 1.0, seg=20)
 
-    elbow = Vector((84, TOP + 27, 0))
-    foot = Vector((57.5, TOP + 14, -14))
+    elbow = Vector((88, TOP + 27, 2))
+    foot = Vector((HALF + 2.5, TOP + 14, -14))
     rod("steel", joint + down, elbow, 1.35)
     rod("steel", elbow, foot, 1.5)
     rod("steel", elbow - Vector((0, 2.2, 0)), elbow + Vector((0, 2.2, 0)), 2.1)
     rod("steel", (foot.x, TOP - 8, foot.z), (foot.x, foot.y + 2, foot.z), 1.5)
-    box("steel", (6, 8, 5), place((56.6, 72.6, foot.z)), r=0.5)
+    box("steel", (6, 8, 5), place((HALF + 1.6, 72.6, foot.z)), r=0.5)
     back = head - axis * 5.8
     d = Vector((0, -0.75, 0))
     cable(
@@ -651,8 +711,8 @@ def microphone():
             elbow + Vector((1.6, -3, 1)),
             elbow.lerp(foot, 0.5) + d * 3,
             foot + Vector((1.5, -2, 1.5)),
-            (60, 68, -18),
-            (58, 60, -26),
+            (HALF + 5, 68, -18),
+            (HALF + 3, 60, -26),
         ],
         0.32,
     )
@@ -692,9 +752,11 @@ def pc(x, z):
 
 def cables():
     c = lambda pts, r=0.28: cable("rubber", pts, r)
-    # between the two keyboard halves, and on to the computer
-    c([(-8, TOP + 1.2, 12), (-3, TOP + 0.35, 14.5), (3, TOP + 0.35, 13), (8, TOP + 1.2, 12)], 0.22)
-    c([(9, TOP + 1.4, 8), (5, TOP + 0.35, 6), (1.5, TOP + 0.35, 5.6)], 0.24)
+    # from the right half of the split keyboard, not plugged in
+    c([(12.5, TOP + 3.6, 10.5), (10.6, TOP + 0.9, 8.6), (7.4, TOP + 0.24, 7), (4.6, TOP + 0.35, 5.8)], 0.24)
+    plug = place((3.9, TOP + 0.4, 5.5), (0, 67, 0))
+    box("plastic", (1.1, 0.75, 2.2), plug, r=0.2)
+    box("steel_light", (0.8, 0.28, 1), plug @ place((0, 0, -1.4)), r=0.1)
     c([(17, TOP + 0.35, -7), (14, TOP + 0.35, -16), (6, TOP + 0.35, -22), (4, TOP + 0.35, -32), (6, 66, -33)])
     c([(39, TOP + 2.5, -12), (34, TOP + 0.4, -20), (30, TOP + 0.4, -30), (30, 66, -33)])
     # monitors to the tray
@@ -702,15 +764,15 @@ def cables():
         c([(x, y, -23.5), (x - 1, y - 12, -30), (x - 0.5, 86, -31), (x, 74, -32.6), (x + 2, 66, -27)])
     # tray to the PC
     for i, (dx, sag) in enumerate(((0, 44), (3, 38), (7, 50), (11, 41))):
-        c([(26 + dx * 0.4, 66, -22), (38 + dx, 57, -28), (52 + dx, sag, -31), (64 + dx * 0.5, 30 + i * 3, -31.5), (70 + i, 28 + i * 4, -29)], 0.36)
+        c([(26 + dx * 0.4, 66, -22), (38 + dx, 57, -28), (54 + dx, sag, -31), (68 + dx * 0.5, 30 + i * 3, -31.5), (76 + i, 28 + i * 4, -29)], 0.36)
 
 
 def build():
     room()
     desk()
     monitors()
-    speaker(-46.5, 13, 20, powered=False)
-    speaker(47.5, 15, -20, powered=True)
+    speaker(-53, 12, 20, powered=False)
+    speaker(55, 13, -20, powered=True)
     glove80(-1, -12.5, 16.5, 4)
     glove80(1, 13.5, 17.5, -4)
     black_keyboard(-3, -4.6, -1)
@@ -723,5 +785,5 @@ def build():
     puck(33.5, 3.4, 4.6, 4.6, 0.8)
     left_arms()
     microphone()
-    pc(74, -10)
+    pc(80, -10)
     cables()

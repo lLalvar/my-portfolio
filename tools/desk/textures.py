@@ -4,10 +4,11 @@
 """
 
 import sys
+import urllib.request
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 OUT = Path(sys.argv[1])
 OUT.mkdir(parents=True, exist_ok=True)
@@ -46,8 +47,8 @@ def save(name, rgb, quality=90):
 
 
 def desk_mat():
-    # 110 x 60 cm
-    w, h, s = 2200, 1200, 2
+    # 140 x 60 cm
+    w, h, s = 2800, 1200, 2
     lines = contours(h * s, w * s, 430 * s, 0.215, 7.5 * s, seed=11)
     img = Image.fromarray(np.uint8(mix((226, 223, 217), (24, 24, 26), lines)))
     img.resize((w, h), Image.LANCZOS).save(OUT / "mat.png")
@@ -59,43 +60,24 @@ def mouse_pad():
 
 
 def parquet():
-    """Herringbone. Repeats every 3 x 56 cm."""
-    rng = np.random.default_rng(3)
-    n, repeat, size = 4, 3, 2016
-    cells = 2 * n * repeat
-    px = size // cells
-    y, x = np.mgrid[0:size, 0:size]
-    i, j = x // px, y // px
-    k = (i - j) % (2 * n)
-    flat = k < n
-    # the cell where each plank starts identifies it
-    oi = np.where(flat, i - k, i) % cells
-    oj = np.where(flat, j, j - (2 * n - 1 - k)) % cells
-    plank = oi * cells + oj
-    along = np.where(flat, k * px + x % px, (2 * n - 1 - k) * px + y % px)
-    across = np.where(flat, y % px, x % px)
-    length = n * px
+    """Photographed herringbone, warmed up to the honey colour of my floor.
 
-    tone = rng.uniform(0, 1, cells * cells)[plank]
-    warm = rng.uniform(-1, 1, cells * cells)[plank]
-    shift = rng.integers(0, 900, cells * cells)[plank]
-
-    fibre = noise(256, 2048, 14, rng)
-    fibre = np.asarray(Image.fromarray(fibre).resize((2048, 1536), Image.BICUBIC))
-    grain = fibre[(across * 9 + shift) % 1536, (along // 3 + shift) % 2048]
-    fine = noise(1200, 2048, 5, rng)[
-        (across * 13 + shift) % 1200, (along // 6 + shift * 2) % 2048
-    ]
-
-    base = mix((150, 92, 46), (192, 130, 71), np.clip(tone, 0, 1))
-    base[..., 0] += warm * 7
-    base[..., 2] -= warm * 5
-    base *= (1 + 0.055 * grain + 0.04 * fine)[..., None]
-
-    edge = np.minimum.reduce([along, length - 1 - along, across, px - 1 - across])
-    gap = np.clip(1 - edge / 2.2, 0, 1)
-    base *= (1 - 0.62 * gap)[..., None]
-    save("parquet.png", base)
+    "Herringbone Parquet" from polyhaven.com, CC0. Repeats every 340 cm.
+    """
+    photo = OUT / "herringbone.jpg"
+    if not photo.exists():
+        url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/herringbone_parquet/herringbone_parquet_diff_4k.jpg"
+        ask = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        photo.write_bytes(urllib.request.urlopen(ask, timeout=60).read())
+    img = Image.open(photo).convert("RGB").resize((3072, 3072), Image.LANCZOS)
+    rgb = np.asarray(img).astype(np.float32)
+    # large dark patches would show that the picture repeats
+    s = 3072
+    tiled = Image.fromarray(np.uint8(np.tile(rgb.mean(axis=2)[::8, ::8], (3, 3))))
+    blur = np.asarray(tiled.filter(ImageFilter.GaussianBlur(26)).crop((s // 8, s // 8, s // 4, s // 4)).resize((s, s), Image.BICUBIC)).astype(np.float32)
+    rgb *= ((blur.mean() / blur) ** 0.75)[..., None]
+    grey = rgb.mean(axis=(0, 1))
+    save("parquet.png", (rgb / grey) ** 1.05 * np.array((176, 133, 86), np.float32))
 
 
 desk_mat()

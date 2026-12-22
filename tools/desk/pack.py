@@ -3,6 +3,7 @@
     python3 pack.py <work folder>
 """
 
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -33,7 +34,7 @@ def light(name, size, quality, plain=False):
 
 light("desk", 4096, 84)
 light("room", 2048, 97, plain=True)
-for name, quality in (("mat", 86), ("pad", 82), ("vent", 80), ("parquet", 82)):
+for name, quality in (("mat", 86), ("pad", 82), ("vent", 80), ("parquet", 74)):
     Image.open(WORK / "tex" / f"{name}.png").save(
         OUT / f"{name}.webp", quality=quality, method=6
     )
@@ -44,6 +45,13 @@ subprocess.run(
 )
 (ROOT / "src/components/desk/screens.json").write_text(
     (WORK / "screens.json").read_text()
+)
+# one of the monitors shows this code being written
+code = (Path(__file__).with_name("devices.py")).read_text().splitlines()
+first = next(i for i, line in enumerate(code) if line.startswith("def speaker("))
+last = next(i for i in range(first, len(code)) if code[i].startswith("    if powered"))
+(ROOT / "src/components/desk/ai/speaker.json").write_text(
+    json.dumps({"file": "tools/desk/devices.py", "first": first + 1, "lines": code[first:last]}, indent=2) + "\n"
 )
 for f in sorted(OUT.iterdir()):
     print(f"{f.stat().st_size / 1024:8.0f} KB  {f.name}")
