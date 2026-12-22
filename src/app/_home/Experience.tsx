@@ -16,7 +16,7 @@ const experiences = [
     location: 'Remote',
     period: 'Oct 2024 — Present',
     description: [
-      'Developed e-commerce platforms using Next.js, improving page load speed by 40% and boosting SEO scores',
+      'Developed e-commerce platforms using Next.js, with a focus on page speed and SEO',
       'Created custom admin and customer dashboards for a beverage distributor, enhancing operational efficiency',
       'Implemented sales tracking, user roles, and data visualizations using React, Chart.js, and Tailwind CSS',
     ],
@@ -34,8 +34,8 @@ const experiences = [
     location: 'Ijevan, Armenia',
     period: 'Jan 2023 — May 2025',
     description: [
-      'Built responsive web applications using React, Next.js, Vue.js, TypeScript, and Tailwind CSS, serving 10,000+ users with 99% uptime',
-      'Collaborated with UI/UX designers to deliver pixel-perfect interfaces, improving user satisfaction scores by 25% and accessibility compliance',
+      'Built responsive web applications using React, Next.js, Vue.js, TypeScript, and Tailwind CSS',
+      'Collaborated with UI/UX designers to deliver pixel-perfect, accessible interfaces',
       'Mentored 3 junior developers through code reviews and technical guidance, accelerating team productivity and knowledge sharing',
     ],
     technologies: ['React', 'Next.js', 'Vue.js', 'TypeScript', 'Tailwind CSS'],
@@ -46,9 +46,9 @@ const experiences = [
     location: 'Remote',
     period: 'Jan 2021 — Jan 2023',
     description: [
-      'Delivered 10+ responsive web applications for clients using React, Vue.js, and modern JavaScript, achieving 100% project completion rate',
-      'Developed reusable component libraries and UI systems, reducing development time by 40% across multiple projects',
-      'Integrated REST APIs and third-party services to create dynamic user experiences, increasing client engagement by 30%',
+      'Delivered responsive web applications for clients using React, Vue.js, and modern JavaScript',
+      'Developed reusable component libraries and UI systems used across multiple projects',
+      'Integrated REST APIs and third-party services',
     ],
     technologies: ['React', 'Vue.js', 'JavaScript', 'REST APIs'],
   },
