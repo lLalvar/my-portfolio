@@ -29,6 +29,9 @@ export default function SiteHeader() {
           <Link href='/#projects' className={menuLinkClass}>
             Projects
           </Link>
+          <Link href='/#ai' className={menuLinkClass}>
+            AI
+          </Link>
           <Link href='/#experience' className={menuLinkClass}>
             Experience
           </Link>

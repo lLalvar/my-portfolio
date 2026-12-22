@@ -50,6 +50,13 @@ export const STOPS = {
     shift: 0.22,
     panel: true,
   },
+  ai: {
+    kind: 'view',
+    position: [70, 150, 250],
+    target: [2, 92, 0],
+    shift: 0.2,
+    panel: true,
+  },
   ruler: {
     kind: 'screen',
     screen: 'main',
@@ -62,8 +69,8 @@ export const STOPS = {
   steadyReps: {
     kind: 'screen',
     screen: 'side',
-    shift: -0.17,
-    fill: [0.4, 0.8],
+    shift: -0.19,
+    fill: [0.22, 0.8],
     above: 18,
     aside: 1,
   },

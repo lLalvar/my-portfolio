@@ -17,6 +17,7 @@ import {
   quietButtonClass,
 } from '@/components/site/styles'
 import { EMAIL, GITHUB, LINKEDIN } from '@/config/links'
+import { aiWork } from '@/content/ai'
 import {
   type FeaturedProject,
   earlyProjects,
@@ -109,7 +110,7 @@ export default function Home({ years }: { years: number }) {
   const root = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const sections = useRef(new Map<StopId, HTMLElement>())
-  const [early, setEarly] = useState<EarlyScreen>('calculator')
+  const [early, setEarly] = useState<EarlyScreen>('dashboard')
   const [ready, setReady] = useState(false)
   const showPanel = useCallback((shown: number) => {
     if (panel.current) panel.current.style.opacity = `${shown}`
@@ -241,7 +242,7 @@ export default function Home({ years }: { years: number }) {
             <p className='text-muted-foreground mb-8 text-lg leading-7 text-balance xl:text-xl xl:leading-8'>
               I have {years} years of experience and live in Armenia. I build
               online stores and dashboards at Shiftr, and web and mobile apps of
-              my own.
+              my own with AI agents that I direct and check.
             </p>
             <div className='flex flex-wrap gap-3'>
               <a href='#projects' className={primaryButtonClass}>
@@ -349,6 +350,54 @@ export default function Home({ years }: { years: number }) {
           />
         )}
 
+        {section(
+          'ai',
+          'left',
+          <>
+            <h2 className={cn(headingClass, 'mb-4')}>
+              Now I build with AI agents
+            </h2>
+            <p className='text-muted-foreground mb-6'>
+              Claude Code writes much of the code in my newer projects. I decide
+              what to build, review the changes and test them on real devices.
+            </p>
+            <ul className='border-border border-t'>
+              {aiWork.map((item) => (
+                <li
+                  key={item.title}
+                  className='border-border border-b py-3 xl:py-4'
+                >
+                  <h3 className='text-lg font-medium'>{item.title}</h3>
+                  <p className='text-muted-foreground'>
+                    {item.text}{' '}
+                    {item.link && (
+                      <a
+                        href={item.link.url}
+                        target='_blank'
+                        rel='noopener noreferrer'
+                        className={cn(
+                          linkClass,
+                          'text-foreground whitespace-nowrap'
+                        )}
+                      >
+                        {item.link.label}
+                      </a>
+                    )}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </>,
+          <Image
+            src='/desk/desk-front.webp'
+            alt='The desk in 3D. Its monitors show the script that built it, a copy of it made of dots, and the Steady Reps app.'
+            width={1200}
+            height={900}
+            sizes='(max-width: 1024px) 90vw, 45vw'
+            className='h-auto w-full rounded-xl'
+          />
+        )}
+
         {screenRuler &&
           section(
             'ruler',
@@ -386,8 +435,10 @@ export default function Home({ years }: { years: number }) {
             <>
               <ProjectText project={edgePanels} />
               <p className='text-muted-foreground mt-6'>
-                AI writes much of the code in my newer projects. I decide what
-                to build, set the direction and test it on real devices.
+                You can also type what to change in English, Russian or
+                Armenian. An AI model on the phone plans it, with no internet.
+                It got 24 of 30 new requests right in my last test, so the app
+                checks every change and saves nothing until you press Apply.
               </p>
             </>,
             phones(edgePanels)
@@ -410,7 +461,10 @@ export default function Home({ years }: { years: number }) {
             <p className='text-muted-foreground mb-8 text-lg leading-7'>
               Tell me what it should do and who it is for.
             </p>
-            <a href={`mailto:${EMAIL}`} className={primaryButtonClass}>
+            <a
+              href={`mailto:${EMAIL}`}
+              className={cn(primaryButtonClass, 'lg:whitespace-nowrap')}
+            >
               {EMAIL}
             </a>
             <p className='mt-6 flex gap-6'>

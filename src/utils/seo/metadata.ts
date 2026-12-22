@@ -20,7 +20,7 @@ export function mainMetadata(): Metadata {
     metadataBase,
     title:
       'Lalvar Mnatsakanyan | Frontend Developer - React, Next.js, Vue.js Specialist',
-    description: `Frontend Developer with ${yearsOfExperience}+ years of experience specializing in React, Next.js, Vue.js, and modern web development. Currently at Shiftr, building e-commerce platforms and custom dashboards. Based in Armenia.`,
+    description: `Frontend Developer with ${yearsOfExperience}+ years of experience specializing in React, Next.js, Vue.js, and modern web development. Currently at Shiftr, building e-commerce platforms and custom dashboards, and apps of my own with AI coding agents. Based in Armenia.`,
     keywords: [
       'Lalvar',
       'Lalvar Mnatsakanyan',
@@ -43,6 +43,8 @@ export function mainMetadata(): Metadata {
       'Responsive Web Design',
       'Web Development Armenia',
       'Frontend Developer Portfolio',
+      'AI-assisted development',
+      'Claude Code',
     ].join(', '),
     authors: [{ name: 'Lalvar Mnatsakanyan', url: APP_URL }],
     category: 'portfolio',

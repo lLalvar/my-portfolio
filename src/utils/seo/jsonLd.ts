@@ -34,15 +34,13 @@ export function generateSiteJsonLd(): object {
       'Frontend Development',
       'E-commerce Development',
       'Responsive Web Design',
+      'AI-assisted development',
     ],
     alumniOf: {
       '@type': 'EducationalOrganization',
       name: 'Yerevan State University',
     },
-    sameAs: [
-      'https://github.com/lLalvar',
-      'https://linkedin.com/in/lalvar',
-    ],
+    sameAs: ['https://github.com/lLalvar', 'https://linkedin.com/in/lalvar'],
     worksFor: {
       '@type': 'Organization',
       name: 'Shiftr',

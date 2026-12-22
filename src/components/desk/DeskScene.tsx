@@ -14,11 +14,14 @@ function CameraRig({
   sections,
   onPanel,
   onRest,
+  onNear,
 }: {
   sections: RefObject<Map<StopId, HTMLElement>>
   onPanel: (shown: number) => void
   /** The stop the camera rests at, or null on the way to the next one. */
   onRest: (stop: StopId | null) => void
+  /** The stop the camera is closest to. */
+  onNear: (stop: StopId) => void
 }) {
   const invalidate = useThree((s) => s.invalidate)
   const target = useRef(new THREE.Vector3())
@@ -55,6 +58,7 @@ function CameraRig({
       b.panel < a.panel
         ? THREE.MathUtils.smoothstep(way, 0.1, 0.5)
         : THREE.MathUtils.smoothstep(way, 0.25, 0.75)
+    onNear(t < 0.5 ? from.id : to.id)
     onRest(t < 0.01 ? from.id : t > 0.99 ? to.id : null)
     const position = a.position.lerp(b.position, t)
     const look = a.target.lerp(b.target, t)
@@ -96,11 +100,11 @@ function CameraRig({
 }
 
 function Contents({
-  early,
-  rulerLive,
   onReady,
+  ...desk
 }: {
   early: EarlyScreen
+  aiLive: boolean
   rulerLive: boolean
   onReady: () => void
 }) {
@@ -117,7 +121,7 @@ function Contents({
     else invalidate()
   })
 
-  return <Desk early={early} rulerLive={rulerLive} />
+  return <Desk {...desk} />
 }
 
 export default function DeskScene({
@@ -134,9 +138,10 @@ export default function DeskScene({
   onReady: () => void
 }) {
   const [stop, setStop] = useState<StopId | null>(null)
+  const [near, setNear] = useState<StopId>('hero')
   return (
     <Canvas
-      // nothing moves on its own, so only draw when something changed
+      // little moves on its own, so only draw when something changed
       frameloop='demand'
       dpr={[1, 2]}
       camera={{ fov: FOV, near: 0.1, far: 30 }}
@@ -161,9 +166,18 @@ export default function DeskScene({
           scale={[8, 4, 1]}
         />
       </Environment>
-      <CameraRig sections={sections} onPanel={onPanel} onRest={setStop} />
+      <CameraRig
+        sections={sections}
+        onPanel={onPanel}
+        onRest={setStop}
+        onNear={setNear}
+      />
       <Suspense fallback={null}>
-        <Contents {...contents} rulerLive={stop === 'ruler'} />
+        <Contents
+          {...contents}
+          aiLive={near === 'ai'}
+          rulerLive={stop === 'ruler'}
+        />
       </Suspense>
     </Canvas>
   )

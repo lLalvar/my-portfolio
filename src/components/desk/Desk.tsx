@@ -10,6 +10,7 @@ import {
 } from '@react-three/fiber'
 import * as THREE from 'three'
 
+import AiScreens from './ai/AiScreens'
 import { withBakedLight } from './bakedLight'
 import { DESK_TEXT } from './panel'
 import { createRuler } from './ruler'
@@ -161,9 +162,12 @@ function RulerScreen({
 /** The desk from tools/desk, with a project on every screen. */
 export default function Desk({
   early,
+  aiLive,
   rulerLive,
 }: {
   early: EarlyScreen
+  /** Plays the animations about AI on the three monitors. */
+  aiLive: boolean
   /** Lets the pointer measure things on the main monitor. */
   rulerLive: boolean
 }) {
@@ -175,6 +179,16 @@ export default function Desk({
   const model = useMemo(
     () => dress(scene, surfaces, light),
     [scene, surfaces, light]
+  )
+  const dotPictures = useMemo(
+    () => ({
+      mat: surfaces.mat,
+      screen_main: pictures.ruler,
+      screen_top: pictures.dashboard,
+      screen_side: pictures.steadyReps,
+      screen_tablet: pictures.edgePanels,
+    }),
+    [surfaces, pictures]
   )
 
   return (
@@ -197,6 +211,7 @@ export default function Desk({
       />
       <Screen mesh={nodes.screen_side} map={pictures.steadyReps} />
       <Screen mesh={nodes.screen_tablet} map={pictures.edgePanels} />
+      <AiScreens model={scene} pictures={dotPictures} live={aiLive} />
     </>
   )
 }
