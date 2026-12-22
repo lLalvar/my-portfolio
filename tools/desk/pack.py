@@ -1,0 +1,49 @@
+"""Turns the output of build.py into the files the page loads.
+
+    python3 pack.py <work folder>
+"""
+
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+WORK = Path(sys.argv[1])
+ROOT = Path(__file__).resolve().parents[2]
+OUT = ROOT / "public" / "desk"
+
+# The brightest baked light that fits in the picture. Keep in step with
+# LIGHT_RANGE in src/components/desk/bakedLight.ts.
+LIGHT_RANGE = 2.0
+
+
+def light(name, size, quality, plain=False):
+    v = np.clip(np.load(WORK / f"light-{name}.npy").astype(np.float32) / LIGHT_RANGE, 0, 1)
+    v = np.where(v <= 0.0031308, v * 12.92, 1.055 * v ** (1 / 2.4) - 0.055)
+    # a little noise hides the steps between the 256 shades on a plain wall
+    noise = np.random.default_rng(1).uniform(0, 1, v.shape[:2])[..., None]
+    v = v * 255 + (noise if plain else 0.5)
+    img = Image.fromarray(np.uint8(np.clip(v, 0, 255)))
+    if img.width != size:
+        img = img.resize((size, size), Image.LANCZOS)
+    img.save(OUT / f"light-{name}.webp", quality=quality, method=6)
+
+
+light("desk", 4096, 84)
+light("room", 2048, 97, plain=True)
+for name, quality in (("mat", 86), ("pad", 82), ("vent", 80), ("parquet", 82)):
+    Image.open(WORK / "tex" / f"{name}.png").save(
+        OUT / f"{name}.webp", quality=quality, method=6
+    )
+subprocess.run(
+    ["pnpm", "dlx", "@gltf-transform/cli@4.5.1", "meshopt", WORK / "desk.glb",
+     OUT / "desk.glb", "--quantize-texcoord", "16", "--quantize-position", "15"],
+    check=True, stdout=subprocess.DEVNULL,
+)
+(ROOT / "src/components/desk/screens.json").write_text(
+    (WORK / "screens.json").read_text()
+)
+for f in sorted(OUT.iterdir()):
+    print(f"{f.stat().st_size / 1024:8.0f} KB  {f.name}")

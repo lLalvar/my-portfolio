@@ -1,0 +1,26 @@
+{
+  "screen_main": {
+    "center": [-5.0, 99.5, -17.0],
+    "normal": [0.0, 0.0, 1.0],
+    "width": 79.7,
+    "height": 33.3
+  },
+  "screen_top": {
+    "center": [-5.0, 135.3, -18.5],
+    "normal": [0.0, -0.0872, 0.9962],
+    "width": 59.8,
+    "height": 33.6
+  },
+  "screen_side": {
+    "center": [48.5, 121.0, -13.0],
+    "normal": [-0.3746, 0.0, 0.9272],
+    "width": 28.6,
+    "height": 67.9
+  },
+  "screen_tablet": {
+    "center": [-65.95, 118.41, 2.11],
+    "normal": [0.4373, 0.0698, 0.8966],
+    "width": 15.75,
+    "height": 23.6
+  }
+}
