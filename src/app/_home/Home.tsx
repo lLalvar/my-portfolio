@@ -36,6 +36,9 @@ const DeskScene = dynamic(() => import('@/components/desk/DeskScene'), {
   ssr: false,
 })
 
+/** Coming back from the blog, the desk is simply there. */
+let deskWasShown = false
+
 const EARLY_SCREEN: Record<string, EarlyScreen> = {
   Calculator: 'calculator',
   'Electronics Store': 'store',
@@ -115,15 +118,29 @@ export default function Home({ years }: { years: number }) {
   const [early, setEarly] = useState<EarlyScreen>('dashboard')
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [withIntro, setWithIntro] = useState(false)
+  const [roomShown, setRoomShown] = useState(() => !deskWasShown)
+  const emptyRoom = useRef<HTMLDivElement>(null)
   const showPanel = useCallback((shown: number) => {
     if (panel.current) panel.current.style.opacity = `${shown}`
   }, [])
-  const onReady = useCallback(() => setReady(true), [])
+  const onReady = useCallback((intro: boolean) => {
+    deskWasShown = true
+    setWithIntro(intro)
+    setReady(true)
+  }, [])
+  /** Only while the empty room is still what the visitor looks at. */
+  const canPlayIntro = useCallback(() => {
+    const room = emptyRoom.current
+    if (!room || window.scrollY > window.innerHeight / 3) return false
+    const { display, opacity } = getComputedStyle(room)
+    return display !== 'none' && opacity === '1'
+  }, [])
 
   // phones and narrow windows get still pictures instead of the 3D desk
   const wide = useMediaQuery('(min-width: 1024px) and (min-aspect-ratio: 5/4)')
   const canRun3D = useCanRun3D()
-  const in3D = wide && canRun3D && !failed
+  const in3D = wide && canRun3D === true && !failed
   const main = useKeepPlace(in3D)
   useEffect(() => {
     if (in3D) preloadDesk()
@@ -155,12 +172,36 @@ export default function Home({ years }: { years: number }) {
       )}
     >
       {id === 'hero' && (
-        <DeskPicture
-          className={cn(
-            'transition-opacity duration-500',
-            in3D && ready && 'opacity-0'
+        <>
+          <DeskPicture
+            className={cn(
+              'transition-opacity duration-500',
+              in3D && ready && 'opacity-0',
+              // the desk is not there yet when the dots build it
+              in3D && withIntro && 'invisible'
+            )}
+          />
+          {roomShown && canRun3D !== false && !failed && (
+            <div
+              aria-hidden
+              className={cn(
+                'transition-opacity duration-500',
+                ready && 'opacity-0'
+              )}
+              // faded out, by the 3D desk or because that took too long
+              onTransitionEnd={() => setRoomShown(false)}
+              onAnimationEnd={() => setRoomShown(false)}
+            >
+              <div ref={emptyRoom} className='empty-room'>
+                <div className='waiting-dots'>
+                  <i />
+                  <i />
+                  <i />
+                </div>
+              </div>
+            </div>
           )}
-        />
+        </>
       )}
       <div
         className={cn(
@@ -216,7 +257,9 @@ export default function Home({ years }: { years: number }) {
         <div
           aria-hidden
           className={cn(
-            'fixed inset-0 transition-opacity duration-500',
+            'fixed inset-0',
+            // the dots in front of it fade away and show the ones in 3D
+            !withIntro && 'transition-opacity duration-500',
             ready ? 'opacity-100' : 'opacity-0'
           )}
         >
@@ -226,6 +269,7 @@ export default function Home({ years }: { years: number }) {
               onPanel={showPanel}
               eventSource={root}
               early={early}
+              canPlayIntro={canPlayIntro}
               onReady={onReady}
             />
           </Fallback>

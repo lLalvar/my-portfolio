@@ -34,6 +34,7 @@ def light(name, size, quality, plain=False):
 
 light("desk", 4096, 74)
 light("room", 2048, 97, plain=True)
+light("room-empty", 1024, 97, plain=True)
 for name, quality in (("mat", 86), ("pad", 82), ("vent", 80), ("parquet", 74)):
     img = Image.open(WORK / "tex" / f"{name}.png")
     img.thumbnail((2048, 2048) if name == "parquet" else img.size, Image.LANCZOS)

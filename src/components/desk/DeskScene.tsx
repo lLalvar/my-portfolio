@@ -133,7 +133,8 @@ export default function DeskScene({
   onPanel: (shown: number) => void
   eventSource: RefObject<HTMLElement | null>
   early: EarlyScreen
-  onReady: () => void
+  canPlayIntro: () => boolean
+  onReady: (withIntro: boolean) => void
 }) {
   const [stop, setStop] = useState<StopId | null>(null)
   const [near, setNear] = useState<StopId>('hero')
@@ -144,7 +145,10 @@ export default function DeskScene({
       frameloop='demand'
       dpr={dpr}
       camera={{ fov: FOV, near: 0.1, far: 30 }}
-      gl={{ antialias: true, toneMapping: THREE.NoToneMapping }}
+      gl={{
+        antialias: true,
+        toneMapping: THREE.NoToneMapping,
+      }}
       eventSource={eventSource as RefObject<HTMLElement>}
       eventPrefix='client'
     >

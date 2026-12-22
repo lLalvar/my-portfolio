@@ -66,3 +66,17 @@ def loose(parts):
         )
         for group in groups[1:]
     ]
+
+
+def unplugged(wires, parts):
+    """Ends of cables that are not inside or against another part."""
+    trees = [
+        (o, BVHTree.FromPolygons([v.co for v in o.data.vertices], [tuple(p.vertices) for p in o.data.polygons]))
+        for o in parts
+    ]
+    out = []
+    for own, *ends in wires:
+        for end in ends:
+            if not any(tree.find_nearest(end, 1.5)[0] for o, tree in trees if o not in own):
+                out.append([round(v, 1) for v in end])
+    return out

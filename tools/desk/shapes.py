@@ -102,6 +102,13 @@ def box(mat, size, m=ID, r=0.3, seg=3, taper=None, group="desk", cuts=0, bend=0)
     return add(bm, mat, m, group)
 
 
+def no_underside(bm):
+    """Drops the faces of a keycap that nobody can see."""
+    bm.normal_update()
+    down = [f for f in bm.faces if f.normal.y < -0.3]
+    bmesh.ops.delete(bm, geom=down, context="FACES")
+
+
 def curve(bm, radius):
     """Bends around the viewer, so the sides come forward."""
     for v in bm.verts:

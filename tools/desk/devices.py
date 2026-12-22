@@ -8,10 +8,9 @@ import math
 import bmesh
 import bpy
 from mathutils import Matrix, Vector
-from mathutils.bvhtree import BVHTree
 
+from glove80 import glove80
 from shapes import (
-    ID,
     PARTS,
     add,
     along,
@@ -20,6 +19,7 @@ from shapes import (
     curve,
     lathe,
     map_uv,
+    no_underside,
     place,
     prism,
     rod,
@@ -215,7 +215,10 @@ def monitors():
     rod("plastic", (x, 160, z), (x, 160.8, z), 1.9)
     box("steel", (9, 1.2, 8), place((x, TOP + 0.6, z + 2)), r=0.3)
     box("steel", (8, 11, 3), place((x, 69, -32.2)), r=0.4)
-    rod("steel", (x, 62, z), (x, 71, z), 0.8)
+    # the clamp holds the desk from below
+    box("steel", (6, 1.4, 6.4), place((x, 64.6, z - 1.8)), r=0.3)
+    rod("steel", (x, 62, z), (x, 72.2, z), 0.8)
+    rod("steel", (x, 71.9, z), (x, 72.55, z), 2)
     for y, depth in ((main.translation.y, 22.6), (top.translation.y, 23.4)):
         rod("steel", (x, y - 3.2, z), (x, y + 3.2, z), 2.6)
         box("steel", (4.5, 4.5, 6), place((x, y, z + 2.6)), r=0.5)
@@ -309,182 +312,106 @@ def speaker(x, z, turn, powered):
 
 # ---------------------------------------------------------------- keyboards
 
-LEFT_KEYS = [
-    ["F1", "F2", "F3", "F4", "F5", None],
-    ["=", "1", "2", "3", "4", "5"],
-    ["Tab", "Q", "W", "E", "R", "T"],
-    ["Esc", "A", "S", "D", "F", "G"],
-    ["`", "Z", "X", "C", "V", "B"],
-    ["", "Home", "End", "<", ">", None],
+# Caps of the Redragon by row: how far the row is from the rear edge, then the
+# letters, width in units and Russian letter of each cap. None is a gap.
+F_ROW = ["Esc", 1, *("F1", "F2", "F3", "F4"), 0.5, *("F5", "F6", "F7", "F8"), 0.5, *("F9", "F10", "F11", "F12")]
+MAIN = [
+    (0.42, F_ROW),
+    (2.62, [("`", 1, "Ё"), "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", ("Backspace", 2)]),
+    (4.52, [("Tab", 1.5), *zip("QWERTYUIOP[]", [1] * 12, "ЙЦУКЕНГШЩЗХЪ"), ("\\", 1.5)]),
+    (6.43, [("CapsLk", 1.75), *zip("ASDFGHJKL;'", [1] * 11, "ФЫВАПРОЛДЖЭ"), ("Enter", 2.25)]),
+    (8.34, [("Shift", 2.25), *zip("ZXCVBNM,./", [1] * 10, "ЯЧСМИТЬБЮ,"), ("Shift", 2.75)]),
+    (10.24, [("Ctrl", 1.25), ("Win", 1.25), ("Alt", 1.25), ("", 6.25), ("Alt", 1.25), ("Fn", 1.25), ("Menu", 1.25), ("Ctrl", 1.25)]),
 ]
-RIGHT_KEYS = [
-    [None, "F6", "F7", "F8", "F9", "F10"],
-    ["6", "7", "8", "9", "0", "-"],
-    ["Y", "U", "I", "O", "P", "\\"],
-    ["H", "J", "K", "L", ";", "'"],
-    ["N", "M", ",", ".", "/", "PgUp"],
-    [None, "^", "v", "[", "]", "PgDn"],
+NAVIGATION = [
+    (0.42, ["PrtSc", "ScrLk", "Pause"]),
+    (2.62, ["Ins", "Home", "PgUp"]),
+    (4.52, ["Del", "End", "PgDn"]),
+    (8.34, [1, "↑"]),
+    (10.24, ["←", "↓", "→"]),
 ]
-LEFT_THUMB = ["Shift", "Ctrl", "Lower", "Bksp", "Del", "Alt"]
-RIGHT_THUMB = ["Lower", "Ctrl", "Shift", "Alt", "Enter", "Space"]
+NUMPAD = [
+    (2.62, ["Num", "/", "*", "-"]),
+    (4.52, ["7", "8", "9", ("+", 1, "", 2)]),
+    (6.43, ["4", "5", "6"]),
+    (8.34, ["1", "2", "3", ("Enter", 1, "", 2)]),
+    (10.24, [("0", 2), "."]),
+]
 
 
-def keycap(m, label, size=1.6):
-    box("switch", (1.3, 0.7, 1.3), m @ place((0, -0.55, 0)), r=0.1, seg=1)
-    box("cap", (size, 0.78, size), m, r=0.2, seg=2, taper=0.84)
-    if label:
-        s = 0.62 if len(label) == 1 else 0.36
-        text("legend", label, s, m @ place((0, 0.42, 0)))
-
-
-def glove80(side, x, z, turn):
-    """One half of the split keyboard. side is -1 for the left hand."""
-    base = place((x, TOP + 2.6, z), (0, turn, 0)) @ place((0, 0, 0), (0, 0, side * 7))
-    flip = -side  # the outline below is drawn for the left hand
-    keys, thumb = (LEFT_KEYS, LEFT_THUMB) if side < 0 else (RIGHT_KEYS, RIGHT_THUMB)
-    stagger = [0.7, 0.6, 0, -0.45, 0, 0.35]
-    pitch = 1.82
-
-    def key_at(col, row):
-        """Position in the curved well. col counts from the outer edge."""
-        a = (row - 3.3) * 0.235
-        r = 7.6
-        cx = -7.2 + col * pitch
-        lift = 0.055 * (col - 2.4) ** 2
-        return (
-            cx * flip,
-            1.0 + r * (1 - math.cos(a)) * 1.05 + lift,
-            -3.6 + r * math.sin(a) + stagger[min(max(int(round(col)), 0), 5)],
-            a,
-        )
-
-    for row, line in enumerate(keys):
-        for i, label in enumerate(line):
-            if label is None:
-                continue
-            col = i if side < 0 else 5 - i
-            px, py, pz, a = key_at(col, row)
-            tip = (col - 2.4) * 3.2 * flip
-            keycap(base @ place((px, py, pz), (-math.degrees(a), 0, tip)), label)
-
-    # the shell under the keys follows the same curve
-    rows = [-0.72 + i * 0.4 for i in range(17)]
-    cols = [-0.6 + i * 0.2 for i in range(32)]
-
-    def shell(col, row):
-        px, py, pz, a = key_at(col, row)
-        c = min(max(col, 0), 5)
-        lo = int(c)
-        t = c - lo
-        s = stagger[lo] * (1 - t) + stagger[min(lo + 1, 5)] * t
-        pz += s - stagger[min(max(int(round(col)), 0), 5)]
-        return px, py - 0.62, pz
-
-    def slab(mat, top, thick, low=-9):
-        """Closed plate under a grid of points, with softened edges."""
-        bm = bmesh.new()
-        up = [[bm.verts.new(p) for p in row] for row in top]
-        dn = [[bm.verts.new((p[0], max(p[1] - thick, low), p[2])) for p in row] for row in top]
-        R, C = len(top), len(top[0])
-        for g in (up, dn):
-            for j in range(R - 1):
-                for i in range(C - 1):
-                    bm.faces.new((g[j][i], g[j][i + 1], g[j + 1][i + 1], g[j + 1][i]))
-        rim = [(0, i) for i in range(C)] + [(j, C - 1) for j in range(1, R)]
-        rim += [(R - 1, i) for i in range(C - 2, -1, -1)] + [(j, 0) for j in range(R - 2, 0, -1)]
-        edges = []
-        for (a, b), (c, d) in zip(rim, rim[1:] + rim[:1]):
-            bm.faces.new((up[a][b], up[c][d], dn[c][d], dn[a][b]))
-            edges += [bm.edges.get((g[a][b], g[c][d])) for g in (up, dn)]
-        # rounding only works when all faces already point the same way
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        bmesh.ops.bevel(bm, geom=edges, offset=0.12, segments=2, profile=0.5, affect="EDGES")
-        return add(bm, mat, base)
-
-    body = [slab("white", [[shell(c, r) for c in cols] for r in rows], 1.5, -0.7)]
-
-    def mirrored(pts):
-        return [(px * flip, pz) for px, pz in (pts if flip > 0 else pts[::-1])]
-
-    # The thumb keys fan around the palm, on a block that grows out of the
-    # corner of the well.
-    cx, cz, block = -1.2, 10.4, 1.6
-
-    def fan(radius, deg):
-        a = math.radians(deg)
-        return cx + radius * math.sin(a), cz - radius * math.cos(a)
-
-    arc = [19.5 + i * 31.5 / 12 for i in range(13)]
-    outline = [fan(14.5, a) for a in arc] + [fan(10.35, a) for a in arc[::-1]]
-    body.append(prism("white", mirrored(outline), block + 0.5, base @ place((0, -0.5, 0)), r=0.18))
-    for i, label in enumerate(thumb):
-        col, row = i % 3, i // 3
-        px, pz = fan(13.4 - row * 1.85, 27 + col * 8.6 + row * 1.2)
-        keycap(
-            base @ place((px * flip, block + 0.6, pz), (0, (-14 - col * 13) * flip, 0)),
-            label,
-            1.55,
-        )
-
-    # the palm rest starts at the edge of the well and the thumb block and
-    # slopes down to the front
-    back = [shell(-0.6 + i * 0.4, rows[-1]) for i in range(15)]
-    back = [(px * flip, py, pz) for px, py, pz in back]
-    for i in range(10):
-        px, pz = fan(10.35, 23.5 + i * 3)
-        back.append((px, block, pz))
-    corners = [Vector((-8.3, 11)), Vector((2.6, 10.6)), Vector((7.2, 4.9))]
-    first = (corners[1] - corners[0]).length
-    total = first + (corners[2] - corners[1]).length
-    grid = []
-    for j in range(9):
-        t = j / 8
-        row = []
-        for i, (bx, by, bz) in enumerate(back):
-            way = i / (len(back) - 1) * total
-            f = (
-                corners[0].lerp(corners[1], way / first)
-                if way < first
-                else corners[1].lerp(corners[2], (way - first) / (total - first))
-            )
-            y = (by - 0.12) * (1 - t) + 0.2 * t + 0.35 * math.sin(math.pi * t)
-            row.append(((bx + (f.x - bx) * t) * flip, y, bz - 0.05 + (f.y - bz) * t))
-        grid.append(row)
-    body.append(slab("palm", grid, 1.0))
-
-    # every foot is as long as it takes to reach the case above it
-    trees = [
-        BVHTree.FromPolygons(
-            [v.co for v in o.data.vertices], [tuple(p.vertices) for p in o.data.polygons]
-        )
-        for o in body
-    ]
-    for px, pz in ((-6.8, 9.6), (2.2, 9.2), (7.6, 1.6), (-7, -7.8), (1.6, -7.8)):
-        foot = base @ Vector((px * flip, 0, pz))
-        start = Vector((foot.x, TOP - 1, foot.z))
-        hits = [t.ray_cast(start, Vector((0, 1, 0)))[0] for t in trees]
-        end = min(h.y for h in hits if h) + 0.3
-        rod("white", (foot.x, TOP, foot.z), (foot.x, end, foot.z), 0.5, seg=16)
-        rod("grey", (foot.x, TOP, foot.z), (foot.x, TOP + 0.5, foot.z), 0.75, seg=16)
+def low_cap(w, d, m):
+    """Low keycap: steep at the back, sloping at the front."""
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1)
+    for v in bm.verts:
+        up = v.co.y > 0
+        x = v.co.x * (w - 0.44 * up)
+        z = v.co.z * d
+        if up:
+            z = -d / 2 + 0.05 if z < 0 else d / 2 - 0.34
+        v.co = Vector((x, 0.4 * up, z))
+    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.09, segments=2, profile=0.5, affect="EDGES")
+    no_underside(bm)
+    add(bm, "key", m)
 
 
 def black_keyboard(x, z, turn):
-    m = place((x, TOP, z), (0, turn, 0)) @ place((0, 0, 0), (2.5, 0, 0))
-    box("black", (37.6, 1.9, 13.4), m @ place((0, 1.2, 0)), r=0.5)
-    wide = {
-        2: [1.5] + [1] * 12 + [1.5],
-        3: [1.75] + [1] * 11 + [2.25],
-        4: [2.25] + [1] * 10 + [2.75],
-        5: [1.25] * 3 + [6.25] + [1.25] * 4,
-    }
-    u = 1.94
-    for row in range(6):
-        x0 = -18.2
-        for w in wide.get(row, [1] * 13 + [2]):
-            box("key", (w * u - 0.22, 0.8, u - 0.22), m @ place((x0 + w * u / 2, 2.4, -5.1 + row * 2.03)), r=0.18, seg=1, taper=0.9)
-            x0 += w * u
-        for c in range(4):
-            box("key", (u - 0.22, 0.8, u - 0.22), m @ place((x0 + 0.35 + u / 2 + c * u, 2.4, -5.1 + row * 2.03)), r=0.18, seg=1, taper=0.9)
+    """Redragon K535 Apas: 43.47 x 12.36 cm, low caps that float over a plate.
+
+    All sizes are measured from product pictures, see README.md.
+    """
+    w, d, pitch = 43.47, 12.36, 1.905
+    base = place((x, TOP, z), (0, turn, 0))
+    slope = math.atan((1.43 - 0.76) / d)
+    plate = base @ place((0, 1.095, 0), (math.degrees(slope), 0, 0))
+    edge = rounded([(-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2)], 0.32)
+
+    # the walls lean in towards the bottom, the top follows the plate
+    tray = prism("case", edge, 1, r=0)
+    for v in tray.data.vertices:
+        t = v.co.y
+        v.co.x *= 1 - (1 - t) * 0.65 / (w / 2)
+        v.co.z *= 1 - (1 - t) * 0.65 / (d / 2)
+        v.co.y = 0.12 + t * (1.095 - 0.12 - 0.12 - v.co.z * math.tan(slope))
+    tray.data.transform(base)
+    prism("plate", edge, 0.14, plate @ place((0, -0.14, 0)), r=0.05, seg=2)
+    for px in (-17, 17):
+        for pz in (-4.4, 4.7):
+            box("rubber", (2.4, 0.2, 1), base @ place((px, 0.1, pz)), r=0.05, seg=1)
+
+    def key(left, back, units, label, russian="", rows=1):
+        cw, cd = units * pitch - 0.105, rows * pitch - 0.105
+        at = plate @ place((left + cw / 2 - w / 2, 0, back + cd / 2 - d / 2))
+        for sx in (-(units - 1) * 0.3, (units - 1) * 0.3) if units > 2 else (0,):
+            box("housing", (1.36, 0.46, 1.36), at @ place((sx * pitch, 0.23, 0)), r=0)
+        low_cap(cw, cd, at @ place((0, 0.42, 0)))
+        top = at @ place((0, 0.838, -0.145))
+        if len(label) > 1 or units > 1:
+            size = 0.3 if len(label) > 1 else 0.42
+            text("key_legend", label, size, top @ place((0, 0, -0.3 if rows == 1 else 0)))
+        elif label:
+            text("key_legend", label, 0.42, top @ place((-0.26, 0, -0.3)))
+        if russian:
+            text("key_legend", russian, 0.32, top @ place((0.26, 0, 0.26)))
+
+    for start, block in ((0.36, MAIN), (29.41, NAVIGATION), (35.6, NUMPAD)):
+        for back, caps in block:
+            left = start
+            for cap in caps:
+                if isinstance(cap, (int, float)):
+                    left += cap * pitch
+                    continue
+                label, *rest = [cap] if isinstance(cap, str) else cap
+                units, russian, rows = [*rest, *(1, "", 1)[len(rest) :]]
+                key(left, back, units, label, russian, rows)
+                left += units * pitch
+
+    # glossy strip with three lamps over the number pad
+    strip = plate @ place((39.34 - w / 2, 0, 1.27 - d / 2))
+    box("black_gloss", (7.44, 0.12, 1.68), strip @ place((0, 0.05, 0)), r=0.03, seg=1)
+    for px, sign in ((-2.42, "1"), (0.01, "A"), (2.42, "↓")):
+        text("key_legend", sign, 0.34, strip @ place((px, 0.13, -0.2)))
+    text("led_red", ".", 0.7, strip @ place((-2.42, 0.13, 0.3)))
 
 
 # --------------------------------------------------------------- small things
@@ -698,24 +625,41 @@ def microphone():
     rod("steel", elbow - Vector((0, 2.2, 0)), elbow + Vector((0, 2.2, 0)), 2.1)
     rod("steel", (foot.x, TOP - 8, foot.z), (foot.x, foot.y + 2, foot.z), 1.5)
     box("steel", (6, 8, 5), place((HALF + 1.6, 72.6, foot.z)), r=0.5)
-    back = head - axis * 5.8
-    d = Vector((0, -0.75, 0))
-    cable(
-        "rubber",
+    # The XLR cable is tied to the arm, comes down the post and goes behind the
+    # speaker to the front of the audio interface.
+    back = head - axis * 5.7
+    rod("plastic", back + axis * 0.4, back - axis * 4.6, 0.95, seg=24)
+    rod("steel_light", back - axis * 0.1, back - axis * 0.5, 1.0, seg=24)
+    start, below = joint + down, Vector((0, -1.75, 0))
+    along_arm = [start.lerp(elbow, t) + below for t in (0.2, 0.5, 0.8)]
+    along_post = [elbow.lerp(foot, t) + below * 1.1 for t in (0.3, 0.75)]
+    for t in (0.22, 0.5, 0.78):
+        at, n = start.lerp(elbow, t), (elbow - start).normalized()
+        rod("rubber", at - n * 0.7 + below * 0.2, at + n * 0.7 + below * 0.2, 1.72, seg=24)
+    jack, out = interface_at(-3.4, 6.4), interface_at(-3.4, 11.2)
+    wire(
         [
-            back,
-            back - axis * 3 + Vector((0, -1, 0)),
-            joint.lerp(elbow, 0.12) + d * 3.4,
-            joint.lerp(elbow, 0.45) + d * 2.6,
-            joint.lerp(elbow, 0.75) + d * 3,
-            elbow + Vector((1.6, -3, 1)),
-            elbow.lerp(foot, 0.5) + d * 3,
-            foot + Vector((1.5, -2, 1.5)),
-            (HALF + 5, 68, -18),
-            (HALF + 3, 60, -26),
+            back - axis * 4.4,
+            back - axis * 7.5 + Vector((0, -1.6, 0)),
+            *along_arm,
+            elbow + Vector((0.4, -3, 0.6)),
+            *along_post,
+            foot + Vector((-1.9, -3, 0.6)),
+            (foot.x - 1.9, TOP + 3.6, foot.z + 0.6),
+            (67, TOP + 0.8, -12),
+            (61, TOP + 0.36, -9.6),
+            (52, TOP + 0.36, -7),
+            (47, TOP + 0.36, -1.4),
+            (41, TOP + 0.36, 1),
+            (34.5, TOP + 0.36, 0.6),
+            (30.8, TOP + 1.3, 0.2),
+            out,
         ],
         0.32,
+        plugs=False,
     )
+    rod("plastic", jack - (out - jack) * 0.06, out + (out - jack) * 0.06, 0.95, seg=24)
+    rod("steel_light", jack, jack.lerp(out, 0.14), 1.0, seg=24)
 
 
 # ----------------------------------------------------------------------- PC
@@ -750,21 +694,53 @@ def pc(x, z):
         rod("plastic", (px, 46.9, 11.6), (px, 47.25, 11.6), 0.6, m)
 
 
+# where each wire starts and ends, so check.py can see that it is plugged in
+WIRES = []
+
+
+def wire(points, r=0.28, plugs=True):
+    """A cable. Both ends have to be inside something, plugs come with it."""
+    points = [Vector(p) for p in points]
+    own = [cable("rubber", points, r)]
+    if plugs:
+        for a, b in ((points[0], points[1]), (points[-1], points[-2])):
+            own.append(rod("plastic", a, a + (b - a).normalized() * 2, r * 2, seg=16))
+    WIRES.append((own, points[0], points[-1]))
+
+
+def interface_at(px, pz, y=2.6):
+    """A point on the audio interface, seen from its middle."""
+    return place((INTERFACE[0], TOP + y, INTERFACE[1]), (0, INTERFACE[2], 0)) @ Vector((px, 0, pz))
+
+
 def cables():
-    c = lambda pts, r=0.28: cable("rubber", pts, r)
-    # from the right half of the split keyboard, not plugged in
-    c([(12.5, TOP + 3.6, 10.5), (10.6, TOP + 0.9, 8.6), (7.4, TOP + 0.24, 7), (4.6, TOP + 0.35, 5.8)], 0.24)
-    plug = place((3.9, TOP + 0.4, 5.5), (0, 67, 0))
-    box("plastic", (1.1, 0.75, 2.2), plug, r=0.2)
-    box("steel_light", (0.8, 0.28, 1), plug @ place((0, 0, -1.4)), r=0.1)
-    c([(17, TOP + 0.35, -7), (14, TOP + 0.35, -16), (6, TOP + 0.35, -22), (4, TOP + 0.35, -32), (6, 66, -33)])
-    c([(39, TOP + 2.5, -12), (34, TOP + 0.4, -20), (30, TOP + 0.4, -30), (30, 66, -33)])
-    # monitors to the tray
-    for x, y in ((-8, 106), (-2, 104), (-6.4, 134)):
-        c([(x, y, -23.5), (x - 1, y - 12, -30), (x - 0.5, 86, -31), (x, 74, -32.6), (x + 2, 66, -27)])
-    # tray to the PC
+    """Everything ends in a device or in the tray under the desk."""
+    lying, over, under = TOP + 0.36, (73.6, -31.4), (67.4, -30)
+
+    def to_tray(x, end):
+        """Over the rear edge of the desk and into the tray from behind."""
+        return [(x, lying, -28.6), (x, *over), (x + (end - x) * 0.4, *under), (end, 66, -24.8)]
+
+    # keyboard
+    wire([(-6, TOP + 0.75, -10.4), (-5.6, TOP + 0.7, -13.4), (-2, lying, -18), (3, lying, -23), *to_tray(4, 6)], 0.2)
+    # audio interface
+    wire([interface_at(2, -5.6), interface_at(2.2, -8.6), (39, lying, -24), *to_tray(35, 28)], 0.2)
+    # Speakers: sound from the interface, power, and the cable between the two.
+    right, left = Vector((59, TOP + 8, 2.3)), Vector((-57, TOP + 8, 1.3))
+    wire([right, right + Vector((1, -0.4, -3)), (59, TOP + 1, -5.4), (54, lying, -14.6), interface_at(6, -9.4, 1.4), interface_at(6, -5.6)], 0.2)
+    wire([right + Vector((3, -2, 1)), right + Vector((4, -2.6, -2)), (63, TOP + 0.9, -6), (58, lying, -20), *to_tray(52, 29)], 0.24)
+    wire([left, left + Vector((-1, -0.4, -3)), (-57, TOP + 0.8, -7), (-49, lying, -18), (-44, lying, -28.6), (-44, *over), (-42, 64, -29.6), (-34, 63.6, -25), (-29, 65.5, -21)], 0.24)
+    # monitors
+    for x, y in ((-10, 106), (0, 104), (-9, 134)):
+        wire([(x, y, -22.4), (x, y - 1.4, -26), (x + 0.4, y - 12, -30.6), (x + 1, 86, -31.4), (x + 1.4, 74, -32), (x + 2, 67.4, -30), (x + 2, 66, -24.8)])
+    wire([(48, 110, -17), (47.6, 107, -21), (46, 98, -28), (46.6, 84, -31.4), (45, 74, -32), (38, 67, -30), (29, 66, -23.6)])
+    # tray to the back of the PC
     for i, (dx, sag) in enumerate(((0, 44), (3, 38), (7, 50), (11, 41))):
-        c([(26 + dx * 0.4, 66, -22), (38 + dx, 57, -28), (54 + dx, sag, -31), (68 + dx * 0.5, 30 + i * 3, -31.5), (76 + i, 28 + i * 4, -29)], 0.36)
+        wire([(25 + i * 1.3, 66, -24.8), (38 + dx, 58, -29), (54 + dx, sag, -32.6), (68 + dx * 0.4, 30 + i * 3, -34.6), (76 + i * 2, 29 + i * 4, -34.8), (77 + i * 2, 29.5 + i * 4, -31.6)], 0.34, plugs=False)
+
+
+# audio interface: x, z, turn
+INTERFACE = (38, -11, -24)
 
 
 def build():
@@ -773,16 +749,16 @@ def build():
     monitors()
     speaker(-53, 12, 20, powered=False)
     speaker(55, 13, -20, powered=True)
-    glove80(-1, -12.5, 16.5, 4)
-    glove80(1, 13.5, 17.5, -4)
-    black_keyboard(-3, -4.6, -1)
+    glove80(-1, -16.5, 12.2, 5, TOP)
+    glove80(1, 12.6, 12.6, -5, TOP)
+    black_keyboard(-5, -4.6, -1)
     mouse_pad(31, 17)
     mouse(30, 14, -8)
-    interface(38, -11, -24)
+    interface(*INTERFACE)
     phone(25.5, 0.5, -26)
     puck(-1, 7.6, 6, 5, 2.4, 10)
-    puck(19.5, -7.5, 5.4, 4.6, 2.2)
-    puck(33.5, 3.4, 4.6, 4.6, 0.8)
+    puck(20.4, -7.6, 5.4, 4.6, 2.2)
+    puck(34.5, 3.9, 4.6, 4.6, 0.8)
     left_arms()
     microphone()
     pc(80, -10)

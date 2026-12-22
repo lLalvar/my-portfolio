@@ -1,6 +1,6 @@
 {
   "file": "tools/desk/devices.py",
-  "first": 250,
+  "first": 253,
   "lines": [
     "def speaker(x, z, turn, powered):",
     "    \"\"\"Edifier MR5: 15.9 x 26.4 cm, copper cone, on a foam wedge.\"\"\"",

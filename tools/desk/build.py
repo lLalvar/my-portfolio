@@ -2,6 +2,7 @@
 
     blender -b --factory-startup -P build.py -- <work folder> preview [x,y,z tx,ty,tz fov name]...
     blender -b --factory-startup -P build.py -- <work folder> bake [size] [samples]
+    blender -b --factory-startup -P build.py -- <work folder> empty <samples>
     blender -b --factory-startup -P build.py -- <work folder> check
 """
 
@@ -11,6 +12,7 @@ import sys
 import time
 from pathlib import Path
 
+import bmesh
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
@@ -18,7 +20,7 @@ from mathutils import Matrix, Vector
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import devices  # noqa: E402
-from check import inside_out, loose  # noqa: E402
+from check import inside_out, loose, unplugged  # noqa: E402
 from shapes import PARTS, material  # noqa: E402
 
 args = sys.argv[sys.argv.index("--") + 1 :]
@@ -41,10 +43,13 @@ def materials():
     material("rubber", "#19191b", 0.85)
     material("grey", "#77797d", 0.6)
     material("white", "#e6e4df", 0.42)
-    material("palm", "#eceae6", 0.3)
+    material("palm", "#e4e2dd", 0.34)
     material("cap", "#ebe7df", 0.55)
-    material("switch", "#a2523c", 0.6)
+    material("switch", "#5a231a", 0.5)
+    material("clear", "#86564a", 0.3)
     material("key", "#1a1b1d", 0.6)
+    material("plate", "#202124", 0.55)
+    material("housing", "#3a3b3f", 0.35)
     material("speaker", "#1e1f21", 0.62)
     material("cone", "#141416", 0.7)
     material("copper", "#b5694c", 0.36, 0.9)
@@ -67,6 +72,7 @@ def materials():
         "legend": "#6d655c",
         "silver": "#c9cacc",
         "dim": "#55565a",
+        "key_legend": "#85878c",
         "led_green": "#3dff7c",
         "led_red": "#ff4a3a",
     }.items():
@@ -170,12 +176,45 @@ def preview():
         bpy.ops.render.render(write_still=True)
 
 
-def bake(size=4096, samples=512):
-    """Light and shadow only, without the surface colours, one map per group."""
+def sharpen(o):
+    """More of the light picture for the keyboards, the page comes close there."""
+    small = {i for i, m in enumerate(o.data.materials) if m.name in ("cap", "white", "key")}
+    bm = bmesh.from_edit_mesh(o.data)
+    layer = bm.loops.layers.uv.active
+    for face in bm.faces:
+        if face.material_index in small:
+            for loop in face.loops:
+                loop[layer].uv *= 1.7
+    bmesh.update_edit_mesh(o.data)
+
+
+def pack(o):
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.average_islands_scale()
+    sharpen(o)
+    bpy.ops.uv.pack_islands(rotate=True, margin=0.0005, margin_method="FRACTION")
+
+
+def overlap(o):
+    """Selects the faces that lie on others in the light picture."""
+    bpy.ops.uv.select_overlap()
+    o.update_from_editmode()
+    return sum(p.select for p in o.data.polygons)
+
+
+def bake(size=4096, samples=512, only=None):
+    """Light and shadow only, without the surface colours, one map per group.
+
+    room-empty is the room before the desk is there, for the start of the page.
+    """
     cycles(samples)
     scene.cycles.use_denoising = False
-    for name in ("desk", "room"):
-        o = bpy.data.objects[name]
+    for name in [only] if only else ("desk", "room", "room-empty"):
+        o = bpy.data.objects[name.removesuffix("-empty")]
+        # the two lamps are on the desk too
+        for other in (*PARTS, "bar", "fill"):
+            if other != "room":
+                bpy.data.objects[other].hide_render = name == "room-empty"
         bpy.ops.object.select_all(action="DESELECT")
         o.select_set(True)
         bpy.context.view_layer.objects.active = o
@@ -183,23 +222,20 @@ def bake(size=4096, samples=512):
         if name == "desk":
             uv.active = uv.new(name="light")
             start = time.time()
+            scene.tool_settings.use_uv_select_sync = True
             bpy.ops.object.mode_set(mode="EDIT")
             bpy.ops.mesh.select_all(action="SELECT")
             bpy.ops.uv.smart_project(
                 angle_limit=math.radians(60), island_margin=0.0006, area_weight=0.6
             )
-            # Now and then two surfaces get the same spot, and a hidden one
-            # paints the other black. Give those their own place.
-            scene.tool_settings.use_uv_select_sync = True
-            bpy.ops.uv.select_overlap()
-            o.update_from_editmode()
-            shared = sum(p.select for p in o.data.polygons)
-            print("faces that shared a spot", shared)
-            if shared:
+            pack(o)
+            # Coils fold over themselves, and one side would paint the other
+            # black. Those are cut into smaller pieces.
+            if overlap(o):
                 bpy.ops.uv.smart_project(angle_limit=math.radians(30), island_margin=0.0006)
                 bpy.ops.mesh.select_all(action="SELECT")
-                bpy.ops.uv.average_islands_scale()
-                bpy.ops.uv.pack_islands(rotate=True, margin=0.0006, margin_method="FRACTION")
+                pack(o)
+                print("faces that share a spot", overlap(o))
             bpy.ops.object.mode_set(mode="OBJECT")
             print("unwrapped in", round(time.time() - start), "s")
         else:
@@ -255,17 +291,22 @@ materials()
 devices.build()
 solid = [*PARTS["room"], *(o for g, v in PARTS.items() if g not in ("room", "ink") for o in v)]
 hanging, turned = loose(solid), inside_out(solid)
+open_ends = unplugged(devices.WIRES, solid)
+if open_ends:
+    print("LOOSE cable ends at", open_ends)
 if turned:
     print("INSIDE OUT", turned)
 for names, where in hanging:
     print("LOOSE at", where, names)
-if MODE == "check" or hanging or turned:
-    sys.exit(bool(hanging or turned))
+if MODE == "check" or hanging or turned or open_ends:
+    sys.exit(bool(hanging or turned or open_ends))
 objects = join()
 print("modelled in", round(time.time() - start), "s")
 lights()
 if MODE == "preview":
     preview()
+elif MODE == "empty":
+    bake(samples=int(REST[0]), only="room-empty")
 else:
     bake(*(int(v) for v in REST))
     export()

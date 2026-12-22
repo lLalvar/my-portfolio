@@ -8,6 +8,10 @@ export const TEXTURES = {
     .href,
   lightRoom: new URL('../../../public/desk/light-room.webp', import.meta.url)
     .href,
+  lightRoomEmpty: new URL(
+    '../../../public/desk/light-room-empty.webp',
+    import.meta.url
+  ).href,
   mat: new URL('../../../public/desk/mat.webp', import.meta.url).href,
   pad: new URL('../../../public/desk/pad.webp', import.meta.url).href,
   vent: new URL('../../../public/desk/vent.webp', import.meta.url).href,

@@ -1,39 +1,21 @@
 import * as THREE from 'three'
-import { MeshSurfaceSampler } from 'three/addons/math/MeshSurfaceSampler.js'
 
-import { createCanvas } from './canvas'
+import { BLACK, DESK_DOTS, type PlacedDots, deskMeshes } from '../placeDots'
 
 /** Same shape as the main monitor. */
 const SIZE = [1280, 536] as const
-const DESK_DOTS = 60000
 const FLOOR_DOTS = 11000
-
-/** Milliseconds of work at a time, so scrolling stays smooth. */
-const SLICE = 6
 
 /** Seconds: waves, the desk rises, it stays, it falls back into the waves. */
 const RISE = [2, 6] as const
 const FALL = [15, 18] as const
 const CYCLE = 19
 
-const ORANGE = new Set(['copper', 'wood', 'red', 'switch'])
-const SCREENS = [
-  'screen_main',
-  'screen_top',
-  'screen_side',
-  'screen_tablet',
-] as const
-
-/** Pictures by the material they are on. */
-export type DotPictures = Record<
-  'mat' | (typeof SCREENS)[number],
-  THREE.Texture<ImageBitmap>
->
-
 const vertexShader = /* glsl */ `
   uniform float uTime;
   uniform float uForm;
   uniform float uSize;
+  uniform vec3 uBlack;
   attribute vec3 aDesk;
   attribute vec3 aFacing;
   attribute vec3 aColor;
@@ -69,8 +51,10 @@ const vertexShader = /* glsl */ `
     float crest = max(0.24 + 0.3 * swell * (1.0 - uForm), 0.08);
     float far = 1.0 - smoothstep(3.6, 7.5, -view.z);
 
+    // black parts turn grey, or they would be lost on a dark screen
+    vec3 tint = distance(aColor, uBlack) < 0.001 ? vec3(0.18, 0.176, 0.195) : aColor;
     vColor = vec4(
-      mix(vec3(0.84, 0.81, 0.77), aColor * light, form),
+      mix(vec3(0.84, 0.81, 0.77), tint * light, form),
       mix(crest * far, front, form)
     );
     gl_PointSize = uSize * mix(1.0, 0.55, form) / -view.z;
@@ -84,42 +68,6 @@ const fragmentShader = /* glsl */ `
     gl_FragColor = vec4(vColor.rgb, vColor.a * (1.0 - smoothstep(0.32, 0.5, edge)));
   }
 `
-
-function findMeshes(root: THREE.Object3D | undefined) {
-  const found: THREE.Mesh[] = []
-  root?.traverse((o) => {
-    if (o instanceof THREE.Mesh) found.push(o)
-  })
-  return found
-}
-
-type Look = (uv: THREE.Vector2, color: THREE.Color) => void
-
-/** Reads the colour of a dot from the picture on that part. */
-function lookOfPicture(picture: THREE.Texture<ImageBitmap>): Look {
-  const width = 512
-  const { ctx, texture } = createCanvas(width, width)
-  texture.dispose()
-  ctx.drawImage(picture.image, 0, 0, width, width)
-  const { data } = ctx.getImageData(0, 0, width, width)
-  const pixel = (n: number) =>
-    THREE.MathUtils.clamp(Math.floor(n * width), 0, width - 1)
-  return (uv, color) => {
-    const i = (pixel(uv.y) * width + pixel(uv.x)) * 4
-    const at = (n: number) => (data[i + n] ?? 0) / 255
-    color.setRGB(at(0), at(1), at(2), THREE.SRGBColorSpace)
-  }
-}
-
-/** Black parts turn grey, or their dots would be lost on a dark screen. */
-function lookOfMaterial(material: THREE.Material | THREE.Material[]): Look {
-  const own = new THREE.Color('#77757a')
-  if (material instanceof THREE.MeshStandardMaterial) {
-    if (ORANGE.has(material.name)) own.set('#ff7a45')
-    else if (material.color.g > 0.4) own.set('#f4eee6')
-  }
-  return (_, color) => color.copy(own)
-}
 
 /** Hides the dots behind each part, up to the height it has solidified to. */
 function createSolid(meshes: THREE.Mesh[]) {
@@ -154,100 +102,37 @@ function createSolid(meshes: THREE.Mesh[]) {
   return { solid, material, uniforms }
 }
 
-const deskMeshes = (model: THREE.Object3D) => [
-  ...findMeshes(model.getObjectByName('desk')),
-  ...SCREENS.flatMap((name) => findMeshes(model.getObjectByName(name))),
-]
-
-/** Lets the page do its own work when a slice has taken long enough. */
-function createPauses() {
-  let since = performance.now()
-  return async () => {
-    if (performance.now() - since < SLICE) return
-    await new Promise((resolve) => setTimeout(resolve))
-    since = performance.now()
-  }
-}
-
-/** Where every dot waits in the waves and where it goes on the desk. */
-async function placeDots(model: THREE.Object3D, pictures: DotPictures) {
+/** A field of dots that rises into a copy of the desk it is shown on. */
+export async function createDots(
+  model: THREE.Object3D,
+  placed: PlacedDots,
+  gl: THREE.WebGLRenderer
+) {
   const { random } = Math
-  const pause = createPauses()
-  model.updateWorldMatrix(true, true)
-  const looks = new Map<string, Look>()
-  for (const [name, picture] of Object.entries(pictures)) {
-    looks.set(name, lookOfPicture(picture))
-    await pause()
-  }
-
-  const parts = []
-  for (const mesh of deskMeshes(model)) {
-    const { material } = mesh
-    const look = Array.isArray(material) ? undefined : looks.get(material.name)
-    const sampler = new MeshSurfaceSampler(mesh).build()
-    const scale = mesh.getWorldScale(new THREE.Vector3()).x
-    const area = (sampler.distribution?.at(-1) ?? 0) * scale * scale
-    // small devices and pictures get more than their share of the dots
-    const share = Math.pow(area, 0.6) * (look ? 3 : 1)
-    parts.push({ mesh, sampler, share, look: look ?? lookOfMaterial(material) })
-    await pause()
-  }
-  const total = parts.reduce((sum, part) => sum + part.share, 0)
-
   const count = DESK_DOTS + FLOOR_DOTS
   const wave = new Float32Array(count * 3)
-  const target = new Float32Array(count * 3)
-  const facing = new Float32Array(count * 3)
-  const color = new Float32Array(count * 3)
-  const delay = new Float32Array(count)
-  const floor = new Float32Array(count).fill(1)
-  const at = new THREE.Vector3()
-  const normal = new THREE.Vector3()
-  const uv = new THREE.Vector2()
-  const tint = new THREE.Color()
-
-  let i = 0
-  let share = 0
-  for (const { mesh, sampler, look, share: own } of parts) {
-    share += own
-    for (const end = Math.round((share / total) * DESK_DOTS); i < end; i++) {
-      sampler.sample(at, normal, undefined, uv)
-      at.applyMatrix4(mesh.matrixWorld).toArray(target, i * 3)
-      normal.transformDirection(mesh.matrixWorld).toArray(facing, i * 3)
-      look(uv, tint)
-      tint.toArray(color, i * 3)
-      floor[i] = 0
-      // grows from the floor up
-      delay[i] = THREE.MathUtils.clamp(at.y / 1.6, 0, 1) * 0.7 + random() * 0.3
-      if (i % 500 === 0) await pause()
-    }
-  }
   for (let n = 0; n < count; n++) {
     wave[n * 3] = (random() - 0.5) * 9
     wave[n * 3 + 2] = 2.2 - random() * 6
   }
-  return { wave, target, facing, color, delay, floor }
-}
-
-/** A field of dots that rises into a copy of the desk it is shown on. */
-export async function createDots(
-  model: THREE.Object3D,
-  pictures: DotPictures,
-  gl: THREE.WebGLRenderer
-) {
-  const dots = await placeDots(model, pictures)
-  const { wave, target, facing, color, delay, floor } = dots
+  /** The dots that stay in the waves come after the ones of the desk. */
+  const withFloor = (values: Float32Array, size: number, floor = 0) => {
+    const all = new Float32Array(count * size).fill(floor)
+    all.set(values)
+    return new THREE.BufferAttribute(all, size)
+  }
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute('position', new THREE.BufferAttribute(wave, 3))
-  geometry.setAttribute('aDesk', new THREE.BufferAttribute(target, 3))
-  geometry.setAttribute('aFacing', new THREE.BufferAttribute(facing, 3))
-  geometry.setAttribute('aColor', new THREE.BufferAttribute(color, 3))
-  geometry.setAttribute('aDelay', new THREE.BufferAttribute(delay, 1))
-  geometry.setAttribute('aFloor', new THREE.BufferAttribute(floor, 1))
+  geometry.setAttribute('aDesk', withFloor(placed.target, 3))
+  geometry.setAttribute('aFacing', withFloor(placed.facing, 3))
+  geometry.setAttribute('aColor', withFloor(placed.color, 3))
+  geometry.setAttribute('aDelay', withFloor(placed.delay, 1))
+  geometry.setAttribute('aFloor', withFloor(new Float32Array(DESK_DOTS), 1, 1))
   const uniforms = {
     uTime: { value: 0 },
     uForm: { value: 0 },
     uSize: { value: 15 },
+    uBlack: { value: BLACK },
   }
   const material = new THREE.ShaderMaterial({
     vertexShader,

@@ -126,3 +126,101 @@
     outline-offset: 2px;
   }
 }
+
+/*
+ * Where the 3D desk can run, the page opens with the room without the desk, so
+ * dots can build it. If that takes too long the picture of the desk comes out,
+ * without any script.
+ */
+.empty-room {
+  display: none;
+}
+
+@media (min-width: 1024px) and (min-aspect-ratio: 5/4) and (prefers-reduced-motion: no-preference) {
+  .empty-room {
+    display: block;
+    position: absolute;
+    inset: 0 0 auto;
+    height: 100dvh;
+    /* as tall as the window and pinned where the 3D camera looks (its shift
+       is 0.19), so both show the floor in the same place at any width */
+    background: var(--background) url('/desk/wall.webp') 69% 0 / auto 100%
+      no-repeat;
+    animation: empty-room 0.5s 3s forwards;
+  }
+}
+
+/*
+ * Dots float where the desk will be from the first moment, so the wall does
+ * not look finished. The same dots then build the desk in 3D. The mask keeps
+ * them off the text and the menu.
+ */
+.waiting-dots {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  mask:
+    linear-gradient(to right, transparent 37%, #000 47%),
+    linear-gradient(transparent 10%, #000 17%),
+    radial-gradient(
+      85vh 68vh at 73% 50%,
+      rgb(0 0 0 / 0.85) 35%,
+      rgb(0 0 0 / 0.15)
+    );
+  mask-composite: intersect;
+}
+
+.waiting-dots i {
+  position: absolute;
+  inset: -8vh;
+  background: url('/desk/dots.svg') 0 0 / 40vh;
+  animation: waiting-dots 2.6s ease-in-out infinite alternate;
+}
+
+.waiting-dots i:nth-child(2) {
+  background-size: 47vh;
+  background-position: 13vh 21vh;
+  animation-name: waiting-dots-2;
+  animation-duration: 3.1s;
+}
+
+.waiting-dots i:nth-child(3) {
+  background-size: 34vh;
+  background-position: 29vh 7vh;
+  animation-name: waiting-dots-3;
+  animation-duration: 2.2s;
+}
+
+@keyframes waiting-dots {
+  from {
+    transform: translate(-3vh, 2vh);
+  }
+  to {
+    transform: translate(3vh, -2vh);
+  }
+}
+
+@keyframes waiting-dots-2 {
+  from {
+    transform: translate(2vh, 3vh);
+  }
+  to {
+    transform: translate(-3vh, -1vh);
+  }
+}
+
+@keyframes waiting-dots-3 {
+  from {
+    transform: translate(1vh, -4vh);
+  }
+  to {
+    transform: translate(-1vh, 3vh);
+  }
+}
+
+@keyframes empty-room {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}

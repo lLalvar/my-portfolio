@@ -5,8 +5,9 @@ import { useEffect, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 
+import type { PlacedDots } from '../placeDots'
 import { createCode } from './code'
-import { type DotPictures, createDots } from './dots'
+import { createDots } from './dots'
 import { createLayout } from './layout'
 
 const FADE = 0.7
@@ -24,11 +25,13 @@ type Screen = {
  */
 export default function AiScreens({
   model,
-  pictures,
+  placeDots,
+  steadyReps,
   live,
 }: {
   model: THREE.Object3D
-  pictures: DotPictures
+  placeDots: () => Promise<PlacedDots>
+  steadyReps: THREE.Texture<ImageBitmap>
   live: boolean
 }) {
   const gl = useThree((s) => s.gl)
@@ -44,9 +47,12 @@ export default function AiScreens({
     let made: Screen[] = []
     const make = async () => {
       made = [
-        { name: 'screen_main', ...(await createDots(model, pictures, gl)) },
+        {
+          name: 'screen_main',
+          ...(await createDots(model, await placeDots(), gl)),
+        },
         { name: 'screen_top', ...createCode() },
-        { name: 'screen_side', ...createLayout(pictures.screen_side) },
+        { name: 'screen_side', ...createLayout(steadyReps) },
       ]
       if (stopped) made.forEach((s) => s.dispose())
       else setScreens(made)
@@ -56,7 +62,7 @@ export default function AiScreens({
       stopped = true
       made.forEach((s) => s.dispose())
     }
-  }, [model, pictures, gl])
+  }, [model, placeDots, steadyReps, gl])
   useEffect(() => invalidate(), [live, screens, invalidate])
 
   useFrame((_, delta) => {
