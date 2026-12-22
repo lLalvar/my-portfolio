@@ -9,11 +9,11 @@ const images = [
     url: '/og.jpg',
     width: 1200,
     height: 630,
-    alt: 'Lalvar, a frontend developer, next to a 3D model of the desk',
+    alt: 'Lalvar, a full-stack developer, next to a 3D model of the desk',
   },
 ]
 
-const TITLE = 'Lalvar Mnatsakanyan | Frontend Developer in Armenia'
+const TITLE = 'Lalvar Mnatsakanyan | Full-Stack Developer in Armenia'
 
 export function mainMetadata(): Metadata {
   const yearsOfExperience = getYearsOfExperience()
@@ -21,11 +21,16 @@ export function mainMetadata(): Metadata {
   return {
     metadataBase,
     title: TITLE,
-    description: `Lalvar Mnatsakanyan is a frontend developer in Armenia with ${yearsOfExperience} years of experience in React, Next.js and Vue.js. See projects, work and contacts.`,
+    description: `Lalvar Mnatsakanyan is a full-stack developer in Armenia with ${yearsOfExperience} years of experience: React, Next.js, Vue.js, NestJS and Laravel.`,
     keywords: [
       'Lalvar',
       'Lalvar Mnatsakanyan',
+      'Full-Stack Developer',
       'Frontend Developer',
+      'Backend Developer',
+      'Node.js Developer',
+      'NestJS Developer',
+      'Laravel Developer',
       'React Developer',
       'Next.js Developer',
       'Vue.js Developer',
@@ -43,7 +48,7 @@ export function mainMetadata(): Metadata {
       'Material UI',
       'Responsive Web Design',
       'Web Development Armenia',
-      'Frontend Developer Portfolio',
+      'Full-Stack Developer Portfolio',
       'AI-assisted development',
       'Claude Code',
     ].join(', '),
@@ -51,7 +56,7 @@ export function mainMetadata(): Metadata {
     category: 'portfolio',
     openGraph: {
       title: TITLE,
-      description: `Frontend Developer with ${yearsOfExperience} years of experience building responsive, accessible, and high-performance web applications. Specializing in React, Next.js, Vue.js, TypeScript, and modern web technologies.`,
+      description: `Full-stack developer with ${yearsOfExperience} years of experience, mostly in frontend with React, Next.js and Vue.js. Backends with NestJS, Laravel and Express.`,
       images,
       type: 'profile',
       firstName: 'Lalvar',
@@ -62,8 +67,8 @@ export function mainMetadata(): Metadata {
     },
     twitter: {
       card: 'summary_large_image',
-      title: 'Lalvar Mnatsakanyan | Frontend Developer Portfolio',
-      description: `Frontend Developer with ${yearsOfExperience} years of experience in React, Next.js, Vue.js, and modern web development.`,
+      title: 'Lalvar Mnatsakanyan | Full-Stack Developer Portfolio',
+      description: `Full-stack developer with ${yearsOfExperience} years of experience: React, Next.js, Vue.js, NestJS and Laravel.`,
       images: images.map((img) => `${APP_URL}${img.url}`),
     },
     alternates: {

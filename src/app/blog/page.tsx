@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 import { formatDate } from '@/utils/date'
 
 export const metadata: Metadata = {
-  title: 'Blog | Lalvar Mnatsakanyan - Frontend Developer',
+  title: 'Blog | Lalvar Mnatsakanyan - Full-Stack Developer',
   description:
     'Articles on frontend development: React, Next.js, Three.js, GSAP animations, and lessons from real projects.',
   alternates: { canonical: `${APP_URL}/blog` },

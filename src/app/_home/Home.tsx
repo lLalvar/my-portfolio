@@ -288,13 +288,16 @@ export default function Home({ years }: { years: number }) {
           'hero',
           'left',
           <>
-            <h1 className='font-display mb-6 text-5xl leading-none font-medium tracking-tight sm:text-6xl xl:text-7xl'>
-              I&apos;m Lalvar, a&nbsp;frontend developer
+            <h1 className='font-display mb-6 text-5xl leading-none font-medium tracking-tight sm:text-6xl lg:text-5xl xl:text-6xl 2xl:text-7xl'>
+              <span className='whitespace-nowrap'>I&apos;m Lalvar,</span>{' '}
+              <span className='whitespace-nowrap'>a full-stack</span> developer
             </h1>
-            <p className='text-muted-foreground mb-8 text-lg leading-7 text-balance xl:text-xl xl:leading-8'>
-              I have {years} years of experience and live in Armenia. I build
-              online stores and dashboards at Shiftr, and web and mobile apps of
-              my own with AI agents that I direct and check.
+            {/* in squarer windows the desk comes closer to the text */}
+            <p className='text-muted-foreground mb-8 text-lg leading-7 text-balance xl:text-xl xl:leading-8 lg:[@media(max-aspect-ratio:3/2)]:max-w-[28vw]'>
+              I have {years} years of experience, most of it in frontend with
+              React and Next.js. I also build backends with NestJS, Laravel and
+              Express. I make online stores and dashboards at Shiftr, and web
+              and mobile apps of my own with AI agents that I direct and check.
             </p>
             <div className='flex flex-wrap gap-3'>
               <a href='#projects' className={primaryButtonClass}>
@@ -386,7 +389,8 @@ export default function Home({ years }: { years: number }) {
             </p>
             <p className='mb-6'>
               I work mostly with React, Next.js, Vue, Nuxt, TypeScript and
-              Tailwind CSS, and with Figma, Storybook and Docker around them.
+              Tailwind CSS. For the backend I use Node.js, NestJS, Express and
+              Laravel, with Figma, Storybook and Docker around it all.
             </p>
             <Link href='#experience' className={linkClass}>
               See my work experience
@@ -515,7 +519,7 @@ export default function Home({ years }: { years: number }) {
                   Lalvar Mnatsakanyan
                 </span>
                 <span className='text-muted-foreground'>
-                  Frontend developer in Armenia
+                  Full-stack developer in Armenia
                 </span>
               </p>
             </div>

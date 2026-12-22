@@ -55,7 +55,7 @@ export default function Experience() {
             Work experience
           </h2>
           <p className='text-muted-foreground text-lg leading-7'>
-            Frontend developer in all three.
+            Online stores, dashboards and web apps since 2021.
           </p>
         </div>
         <ol className='border-border border-t'>
