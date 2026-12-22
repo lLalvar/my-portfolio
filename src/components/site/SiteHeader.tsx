@@ -17,10 +17,10 @@ export default function SiteHeader() {
         <Link
           href='/'
           aria-label='Lalvar, home page'
-          className='font-display flex items-center gap-0.5 text-xl font-medium'
+          className='font-display flex items-center gap-2 text-xl font-medium'
         >
-          <Image src='/logo.png' alt='' width={24} height={24} />
-          alvar
+          <Image src='/logo.svg' alt='' width={22} height={22} />
+          Lalvar
         </Link>
         <nav
           aria-label='Main'
