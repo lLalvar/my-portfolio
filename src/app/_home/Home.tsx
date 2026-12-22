@@ -502,13 +502,23 @@ export default function Home({ years }: { years: number }) {
           'contact',
           'left',
           <>
-            <Image
-              src='/avatar.webp'
-              alt='Portrait of Lalvar'
-              width={96}
-              height={96}
-              className='mb-6 size-24 rounded-2xl'
-            />
+            <div className='mb-6 flex items-center gap-4'>
+              <Image
+                src='/avatar.webp'
+                alt='Portrait of Lalvar Mnatsakanyan'
+                width={96}
+                height={96}
+                className='size-24 rounded-2xl'
+              />
+              <p className='leading-7'>
+                <span className='block text-lg font-medium'>
+                  Lalvar Mnatsakanyan
+                </span>
+                <span className='text-muted-foreground'>
+                  Frontend developer in Armenia
+                </span>
+              </p>
+            </div>
             <h2 className={cn(headingClass, 'mb-4')}>Need something built?</h2>
             <p className='text-muted-foreground mb-8 text-lg leading-7'>
               Tell me what it should do and who it is for.
