@@ -32,12 +32,12 @@ def light(name, size, quality, plain=False):
     img.save(OUT / f"light-{name}.webp", quality=quality, method=6)
 
 
-light("desk", 4096, 84)
+light("desk", 4096, 74)
 light("room", 2048, 97, plain=True)
 for name, quality in (("mat", 86), ("pad", 82), ("vent", 80), ("parquet", 74)):
-    Image.open(WORK / "tex" / f"{name}.png").save(
-        OUT / f"{name}.webp", quality=quality, method=6
-    )
+    img = Image.open(WORK / "tex" / f"{name}.png")
+    img.thumbnail((2048, 2048) if name == "parquet" else img.size, Image.LANCZOS)
+    img.save(OUT / f"{name}.webp", quality=quality, method=6)
 subprocess.run(
     ["pnpm", "dlx", "@gltf-transform/cli@4.5.1", "meshopt", WORK / "desk.glb",
      OUT / "desk.glb", "--quantize-texcoord", "16", "--quantize-position", "15"],

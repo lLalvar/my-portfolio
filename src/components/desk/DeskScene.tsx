@@ -1,12 +1,20 @@
 'use client'
 
-import { type RefObject, Suspense, useEffect, useRef, useState } from 'react'
+import {
+  type ComponentProps,
+  type RefObject,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
 
-import { Environment, Lightformer } from '@react-three/drei'
 import { Canvas, addAfterEffect, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 
 import Desk, { type EarlyScreen } from './Desk'
+import { useSharpness, useSlowFrames } from './quality'
+import { useReflections } from './reflections'
 import { FOV, STOPS, type StopId, poseFor } from './stops'
 
 /** Follows the page: each section owns a stop, scrolling moves between them. */
@@ -100,26 +108,16 @@ function CameraRig({
 }
 
 function Contents({
-  onReady,
+  onSlow,
   ...desk
-}: {
-  early: EarlyScreen
-  aiLive: boolean
-  rulerLive: boolean
-  onReady: () => void
-}) {
+}: ComponentProps<typeof Desk> & { onSlow: () => void }) {
   // Some OpenGL drivers put a frame on screen before it is finished. While
   // drawing on demand nothing would replace it, so parts would stay missing.
   const gl = useThree((s) => s.gl)
   useEffect(() => addAfterEffect(() => gl.getContext().finish()), [gl])
 
-  const drawn = useRef(0)
-  useFrame(({ invalidate }) => {
-    if (drawn.current > 2) return
-    drawn.current += 1
-    if (drawn.current > 2) onReady()
-    else invalidate()
-  })
+  useReflections()
+  useSlowFrames(onSlow)
 
   return <Desk {...desk} />
 }
@@ -139,33 +137,18 @@ export default function DeskScene({
 }) {
   const [stop, setStop] = useState<StopId | null>(null)
   const [near, setNear] = useState<StopId>('hero')
+  const { dpr, onSlow } = useSharpness()
   return (
     <Canvas
       // little moves on its own, so only draw when something changed
       frameloop='demand'
-      dpr={[1, 2]}
+      dpr={dpr}
       camera={{ fov: FOV, near: 0.1, far: 30 }}
       gl={{ antialias: true, toneMapping: THREE.NoToneMapping }}
       eventSource={eventSource as RefObject<HTMLElement>}
       eventPrefix='client'
     >
       <color attach='background' args={['#ece8e4']} />
-      {/* what dark plastic and metal reflect: a window on the left, a ceiling */}
-      <Environment resolution={128} frames={1} environmentIntensity={0.9}>
-        <color attach='background' args={['#b4b6ba']} />
-        <Lightformer
-          intensity={5}
-          position={[-5, 3, 3]}
-          rotation-y={Math.PI / 2}
-          scale={[5, 4, 1]}
-        />
-        <Lightformer
-          intensity={2.5}
-          position={[0, 5, 2]}
-          rotation-x={Math.PI / 2}
-          scale={[8, 4, 1]}
-        />
-      </Environment>
       <CameraRig
         sections={sections}
         onPanel={onPanel}
@@ -175,6 +158,7 @@ export default function DeskScene({
       <Suspense fallback={null}>
         <Contents
           {...contents}
+          onSlow={onSlow}
           aiLive={near === 'ai'}
           rulerLive={stop === 'ruler'}
         />

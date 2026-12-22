@@ -3,9 +3,11 @@
 import dynamic from 'next/dynamic'
 import Image, { getImageProps } from 'next/image'
 import Link from 'next/link'
-import { type ReactNode, useCallback, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 
 import type { EarlyScreen } from '@/components/desk/Desk'
+import Fallback from '@/components/desk/Fallback'
+import { preloadDesk } from '@/components/desk/assets'
 import { DESK_TEXT, panelStyle } from '@/components/desk/panel'
 import type { StopId } from '@/components/desk/stops'
 import SiteHeader from '@/components/site/SiteHeader'
@@ -112,6 +114,7 @@ export default function Home({ years }: { years: number }) {
   const sections = useRef(new Map<StopId, HTMLElement>())
   const [early, setEarly] = useState<EarlyScreen>('dashboard')
   const [ready, setReady] = useState(false)
+  const [failed, setFailed] = useState(false)
   const showPanel = useCallback((shown: number) => {
     if (panel.current) panel.current.style.opacity = `${shown}`
   }, [])
@@ -120,8 +123,11 @@ export default function Home({ years }: { years: number }) {
   // phones and narrow windows get still pictures instead of the 3D desk
   const wide = useMediaQuery('(min-width: 1024px) and (min-aspect-ratio: 5/4)')
   const canRun3D = useCanRun3D()
-  const in3D = wide && canRun3D
+  const in3D = wide && canRun3D && !failed
   const main = useKeepPlace(in3D)
+  useEffect(() => {
+    if (in3D) preloadDesk()
+  }, [in3D])
 
   const section = (
     id: StopId,
@@ -214,13 +220,15 @@ export default function Home({ years }: { years: number }) {
             ready ? 'opacity-100' : 'opacity-0'
           )}
         >
-          <DeskScene
-            sections={sections}
-            onPanel={showPanel}
-            eventSource={root}
-            early={early}
-            onReady={onReady}
-          />
+          <Fallback onError={() => setFailed(true)}>
+            <DeskScene
+              sections={sections}
+              onPanel={showPanel}
+              eventSource={root}
+              early={early}
+              onReady={onReady}
+            />
+          </Fallback>
           <div
             ref={panel}
             style={panelStyle}

@@ -4,11 +4,9 @@ import * as THREE from 'three'
 const TOLERANCE = 40
 
 /** Paints Linux Screen Ruler's cross and size label into a screen's picture. */
-export function createRuler(picture: THREE.Texture) {
+export function createRuler(picture: THREE.Texture<ImageBitmap>) {
   const image = picture.image
-  if (!(image instanceof HTMLImageElement))
-    throw new Error('The ruler needs a loaded picture')
-  const { naturalWidth: width, naturalHeight: height } = image
+  const { width, height } = image
 
   const canvas = document.createElement('canvas')
   canvas.width = width

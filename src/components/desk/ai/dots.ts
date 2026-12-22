@@ -8,6 +8,9 @@ const SIZE = [1280, 536] as const
 const DESK_DOTS = 60000
 const FLOOR_DOTS = 11000
 
+/** Milliseconds of work at a time, so scrolling stays smooth. */
+const SLICE = 6
+
 /** Seconds: waves, the desk rises, it stays, it falls back into the waves. */
 const RISE = [2, 6] as const
 const FALL = [15, 18] as const
@@ -24,7 +27,7 @@ const SCREENS = [
 /** Pictures by the material they are on. */
 export type DotPictures = Record<
   'mat' | (typeof SCREENS)[number],
-  THREE.Texture
+  THREE.Texture<ImageBitmap>
 >
 
 const vertexShader = /* glsl */ `
@@ -93,21 +96,18 @@ function findMeshes(root: THREE.Object3D | undefined) {
 type Look = (uv: THREE.Vector2, color: THREE.Color) => void
 
 /** Reads the colour of a dot from the picture on that part. */
-function lookOfPicture(picture: THREE.Texture): Look {
+function lookOfPicture(picture: THREE.Texture<ImageBitmap>): Look {
   const width = 512
   const { ctx, texture } = createCanvas(width, width)
   texture.dispose()
-  const { image } = picture
-  if (!(image instanceof HTMLImageElement))
-    throw new Error('The dots need loaded pictures')
-  ctx.drawImage(image, 0, 0, width, width)
+  ctx.drawImage(picture.image, 0, 0, width, width)
   const { data } = ctx.getImageData(0, 0, width, width)
   const pixel = (n: number) =>
     THREE.MathUtils.clamp(Math.floor(n * width), 0, width - 1)
   return (uv, color) => {
     const i = (pixel(uv.y) * width + pixel(uv.x)) * 4
-    const [r = 0, g = 0, b = 0] = data.subarray(i, i + 3)
-    color.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace)
+    const at = (n: number) => (data[i + n] ?? 0) / 255
+    color.setRGB(at(0), at(1), at(2), THREE.SRGBColorSpace)
   }
 }
 
@@ -159,68 +159,84 @@ const deskMeshes = (model: THREE.Object3D) => [
   ...SCREENS.flatMap((name) => findMeshes(model.getObjectByName(name))),
 ]
 
-function deskDots(model: THREE.Object3D, pictures: DotPictures) {
+/** Lets the page do its own work when a slice has taken long enough. */
+function createPauses() {
+  let since = performance.now()
+  return async () => {
+    if (performance.now() - since < SLICE) return
+    await new Promise((resolve) => setTimeout(resolve))
+    since = performance.now()
+  }
+}
+
+/** Where every dot waits in the waves and where it goes on the desk. */
+async function placeDots(model: THREE.Object3D, pictures: DotPictures) {
+  const { random } = Math
+  const pause = createPauses()
   model.updateWorldMatrix(true, true)
-  const looks = new Map(
-    Object.entries(pictures).map(([name, map]) => [name, lookOfPicture(map)])
-  )
-  const parts = deskMeshes(model).map((mesh) => {
+  const looks = new Map<string, Look>()
+  for (const [name, picture] of Object.entries(pictures)) {
+    looks.set(name, lookOfPicture(picture))
+    await pause()
+  }
+
+  const parts = []
+  for (const mesh of deskMeshes(model)) {
     const { material } = mesh
-    const name = Array.isArray(material) ? '' : material.name
-    const look = looks.get(name)
+    const look = Array.isArray(material) ? undefined : looks.get(material.name)
     const sampler = new MeshSurfaceSampler(mesh).build()
     const scale = mesh.getWorldScale(new THREE.Vector3()).x
     const area = (sampler.distribution?.at(-1) ?? 0) * scale * scale
     // small devices and pictures get more than their share of the dots
     const share = Math.pow(area, 0.6) * (look ? 3 : 1)
-    return { mesh, sampler, share, look: look ?? lookOfMaterial(material) }
-  })
+    parts.push({ mesh, sampler, share, look: look ?? lookOfMaterial(material) })
+    await pause()
+  }
   const total = parts.reduce((sum, part) => sum + part.share, 0)
 
-  const at = new THREE.Vector3()
-  const facing = new THREE.Vector3()
-  const uv = new THREE.Vector2()
-  const color = new THREE.Color()
-  return parts.flatMap(({ mesh, sampler, look, share }) =>
-    Array.from({ length: Math.round((share / total) * DESK_DOTS) }, () => {
-      sampler.sample(at, facing, undefined, uv)
-      at.applyMatrix4(mesh.matrixWorld)
-      facing.transformDirection(mesh.matrixWorld)
-      look(uv, color)
-      return {
-        at: at.toArray(),
-        facing: facing.toArray(),
-        color: color.toArray(),
-      }
-    })
-  )
-}
-
-/** A field of dots that rises into a copy of the desk it is shown on. */
-export function createDots(model: THREE.Object3D, pictures: DotPictures) {
-  const { random } = Math
-  const desk = deskDots(model, pictures)
-  const count = desk.length + FLOOR_DOTS
+  const count = DESK_DOTS + FLOOR_DOTS
   const wave = new Float32Array(count * 3)
   const target = new Float32Array(count * 3)
   const facing = new Float32Array(count * 3)
   const color = new Float32Array(count * 3)
   const delay = new Float32Array(count)
-  const floor = new Float32Array(count)
-  for (let i = 0; i < count; i++) {
-    wave.set([(random() - 0.5) * 9, 0, 2.2 - random() * 6], i * 3)
-    const dot = desk[i]
-    floor[i] = dot ? 0 : 1
-    delay[i] = random()
-    if (!dot) continue
-    target.set(dot.at, i * 3)
-    facing.set(dot.facing, i * 3)
-    color.set(dot.color, i * 3)
-    // grows from the floor up
-    delay[i] =
-      THREE.MathUtils.clamp(dot.at[1] / 1.6, 0, 1) * 0.7 + random() * 0.3
-  }
+  const floor = new Float32Array(count).fill(1)
+  const at = new THREE.Vector3()
+  const normal = new THREE.Vector3()
+  const uv = new THREE.Vector2()
+  const tint = new THREE.Color()
 
+  let i = 0
+  let share = 0
+  for (const { mesh, sampler, look, share: own } of parts) {
+    share += own
+    for (const end = Math.round((share / total) * DESK_DOTS); i < end; i++) {
+      sampler.sample(at, normal, undefined, uv)
+      at.applyMatrix4(mesh.matrixWorld).toArray(target, i * 3)
+      normal.transformDirection(mesh.matrixWorld).toArray(facing, i * 3)
+      look(uv, tint)
+      tint.toArray(color, i * 3)
+      floor[i] = 0
+      // grows from the floor up
+      delay[i] = THREE.MathUtils.clamp(at.y / 1.6, 0, 1) * 0.7 + random() * 0.3
+      if (i % 500 === 0) await pause()
+    }
+  }
+  for (let n = 0; n < count; n++) {
+    wave[n * 3] = (random() - 0.5) * 9
+    wave[n * 3 + 2] = 2.2 - random() * 6
+  }
+  return { wave, target, facing, color, delay, floor }
+}
+
+/** A field of dots that rises into a copy of the desk it is shown on. */
+export async function createDots(
+  model: THREE.Object3D,
+  pictures: DotPictures,
+  gl: THREE.WebGLRenderer
+) {
+  const dots = await placeDots(model, pictures)
+  const { wave, target, facing, color, delay, floor } = dots
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute('position', new THREE.BufferAttribute(wave, 3))
   geometry.setAttribute('aDesk', new THREE.BufferAttribute(target, 3))
@@ -258,6 +274,13 @@ export function createDots(model: THREE.Object3D, pictures: DotPictures) {
     minFilter: THREE.LinearMipmapLinearFilter,
     anisotropy: 8,
   })
+
+  // the shader is made ready in the background, for the picture it draws to
+  const before = gl.getRenderTarget()
+  gl.setRenderTarget(target2d)
+  const compiled = gl.compileAsync(scene, camera)
+  gl.setRenderTarget(before)
+  await compiled
 
   return {
     texture: target2d.texture,

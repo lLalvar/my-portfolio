@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { useGLTF, useTexture } from '@react-three/drei'
 import {
   type ThreeElements,
   type ThreeEvent,
@@ -14,56 +13,22 @@ import AiScreens from './ai/AiScreens'
 import { withBakedLight } from './bakedLight'
 import { DESK_TEXT } from './panel'
 import { createRuler } from './ruler'
-
-const MODEL = '/desk/desk.glb'
-
-const SURFACES = {
-  mat: '/desk/mat.webp',
-  pad: '/desk/pad.webp',
-  vent: '/desk/vent.webp',
-  parquet: '/desk/parquet.webp',
-}
-
-const LIGHT = {
-  desk: '/desk/light-desk.webp',
-  room: '/desk/light-room.webp',
-}
-
-const PICTURES = {
-  calculator: '/desk/screen-calculator.webp',
-  store: '/desk/screen-store.webp',
-  dashboard: '/desk/screen-dashboard.webp',
-  ruler: '/desk/screen-ruler.webp',
-  rulerBlank: '/desk/screen-ruler-blank.webp',
-  steadyReps: '/desk/screen-steady-reps.webp',
-  edgePanels: '/desk/screen-edge-panels.webp',
-}
+import { type Textures, useDeskFiles } from './useDeskFiles'
+import { useWarmUp } from './useWarmUp'
 
 export type EarlyScreen = 'calculator' | 'store' | 'dashboard'
-
-/** glTF texture coordinates start at the top, three's at the bottom. */
-function forModel(texture: THREE.Texture) {
-  texture.flipY = false
-  texture.colorSpace = THREE.SRGBColorSpace
-  texture.anisotropy = 8
-}
-
-const prepareAll = (textures: Record<string, THREE.Texture>) =>
-  Object.values(textures).forEach(forModel)
 
 function isMesh(o: THREE.Object3D): o is THREE.Mesh {
   return o instanceof THREE.Mesh
 }
 
 /** Swaps the plain materials from the file for lit and textured ones. */
-function dress(
-  scene: THREE.Object3D,
-  surfaces: Record<keyof typeof SURFACES, THREE.Texture>,
-  light: Record<keyof typeof LIGHT, THREE.Texture>
-) {
-  prepareAll(surfaces)
-  prepareAll(light)
-  for (const tiled of [surfaces.parquet, surfaces.vent])
+function dress(scene: THREE.Object3D, textures: Textures) {
+  const surfaces = new Map<string, THREE.Texture>(
+    (['mat', 'pad', 'vent', 'parquet'] as const).map((n) => [n, textures[n]])
+  )
+  const light = { room: textures.lightRoom, desk: textures.lightDesk }
+  for (const tiled of [textures.parquet, textures.vent])
     tiled.wrapS = tiled.wrapT = THREE.RepeatWrapping
   // the baked light has its own coordinates
   light.desk.channel = light.room.channel = 1
@@ -71,7 +36,7 @@ function dress(
   const root = new THREE.Group()
   for (const group of ['room', 'desk', 'ink'] as const) {
     const source = scene.getObjectByName(group)
-    if (!source) throw new Error(`${MODEL} has no "${group}"`)
+    if (!source) throw new Error(`The model has no "${group}"`)
     const part = source.clone()
     part.traverse((o) => {
       if (!isMesh(o)) return
@@ -90,8 +55,9 @@ function dress(
       // a screen that is off should look black, not like a grey sheet
       const reflection = name === 'glass' ? 0.12 : 1
       const material = withBakedLight(from.clone(), light[group], reflection)
-      if (name in surfaces) {
-        material.map = surfaces[name as keyof typeof SURFACES]
+      const surface = surfaces.get(name)
+      if (surface) {
+        material.map = surface
         material.color.set('#ffffff')
       }
       o.material = material
@@ -131,7 +97,7 @@ function RulerScreen({
   live,
   blank,
   ...screen
-}: ScreenProps & { live: boolean; blank: THREE.Texture }) {
+}: ScreenProps & { live: boolean; blank: THREE.Texture<ImageBitmap> }) {
   const invalidate = useThree((s) => s.invalidate)
   const [measured, setMeasured] = useState<THREE.Texture | null>(null)
   const painter = useRef<ReturnType<typeof createRuler>>(null)
@@ -164,35 +130,31 @@ export default function Desk({
   early,
   aiLive,
   rulerLive,
+  onReady,
 }: {
   early: EarlyScreen
   /** Plays the animations about AI on the three monitors. */
   aiLive: boolean
   /** Lets the pointer measure things on the main monitor. */
   rulerLive: boolean
+  onReady: () => void
 }) {
-  // no Draco file to fetch, the model uses meshopt
-  const { scene, nodes } = useGLTF(MODEL, false, true)
-  const surfaces = useTexture(SURFACES)
-  const light = useTexture(LIGHT)
-  const pictures = useTexture(PICTURES, prepareAll)
-  const model = useMemo(
-    () => dress(scene, surfaces, light),
-    [scene, surfaces, light]
-  )
+  const { scene, textures } = useDeskFiles()
+  const model = useMemo(() => dress(scene, textures), [scene, textures])
   const dotPictures = useMemo(
     () => ({
-      mat: surfaces.mat,
-      screen_main: pictures.ruler,
-      screen_top: pictures.dashboard,
-      screen_side: pictures.steadyReps,
-      screen_tablet: pictures.edgePanels,
+      mat: textures.mat,
+      screen_main: textures.ruler,
+      screen_top: textures.dashboard,
+      screen_side: textures.steadyReps,
+      screen_tablet: textures.edgePanels,
     }),
-    [surfaces, pictures]
+    [textures]
   )
+  const warm = useWarmUp(textures, onReady)
 
   return (
-    <>
+    <group visible={warm}>
       <primitive
         object={model}
         // a speaker in front of the monitor keeps the pointer off it
@@ -202,16 +164,25 @@ export default function Desk({
             : undefined
         }
       />
-      <Screen mesh={nodes.screen_top} map={pictures[early]} />
+      <Screen
+        mesh={scene.getObjectByName('screen_top')}
+        map={textures[early]}
+      />
       <RulerScreen
-        mesh={nodes.screen_main}
-        map={pictures.ruler}
-        blank={pictures.rulerBlank}
+        mesh={scene.getObjectByName('screen_main')}
+        map={textures.ruler}
+        blank={textures.rulerBlank}
         live={rulerLive}
       />
-      <Screen mesh={nodes.screen_side} map={pictures.steadyReps} />
-      <Screen mesh={nodes.screen_tablet} map={pictures.edgePanels} />
+      <Screen
+        mesh={scene.getObjectByName('screen_side')}
+        map={textures.steadyReps}
+      />
+      <Screen
+        mesh={scene.getObjectByName('screen_tablet')}
+        map={textures.edgePanels}
+      />
       <AiScreens model={scene} pictures={dotPictures} live={aiLive} />
-    </>
+    </group>
   )
 }
