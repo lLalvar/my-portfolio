@@ -13,14 +13,15 @@ const images = [
   },
 ]
 
+const TITLE = 'Lalvar Mnatsakanyan | Frontend Developer in Armenia'
+
 export function mainMetadata(): Metadata {
   const yearsOfExperience = getYearsOfExperience()
 
   return {
     metadataBase,
-    title:
-      'Lalvar Mnatsakanyan | Frontend Developer - React, Next.js, Vue.js Specialist',
-    description: `Frontend Developer with ${yearsOfExperience}+ years of experience specializing in React, Next.js, Vue.js, and modern web development. Currently at Shiftr, building e-commerce platforms and custom dashboards, and apps of my own with AI coding agents. Based in Armenia.`,
+    title: TITLE,
+    description: `Lalvar Mnatsakanyan is a frontend developer in Armenia with ${yearsOfExperience} years of experience in React, Next.js and Vue.js. See projects, work and contacts.`,
     keywords: [
       'Lalvar',
       'Lalvar Mnatsakanyan',
@@ -49,8 +50,7 @@ export function mainMetadata(): Metadata {
     authors: [{ name: 'Lalvar Mnatsakanyan', url: APP_URL }],
     category: 'portfolio',
     openGraph: {
-      title:
-        'Lalvar Mnatsakanyan | Frontend Developer - React, Next.js, Vue.js Specialist',
+      title: TITLE,
       description: `Frontend Developer with ${yearsOfExperience}+ years of experience building responsive, accessible, and high-performance web applications. Specializing in React, Next.js, Vue.js, TypeScript, and modern web technologies.`,
       images,
       type: 'profile',

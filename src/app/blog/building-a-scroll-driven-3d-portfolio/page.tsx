@@ -11,8 +11,10 @@ const post = posts.find(
 )!
 
 export const metadata: Metadata = {
-  title: `${post.title} | Lalvar Mnatsakanyan`,
-  description: post.description,
+  // short enough for search results to show them whole
+  title: post.title,
+  description:
+    'How I built a 3D portfolio that moves as you scroll, with React Three Fiber, GSAP ScrollTrigger and Lenis, and what I learned about performance.',
   alternates: { canonical: `${APP_URL}/blog/${post.slug}` },
   openGraph: {
     title: post.title,
