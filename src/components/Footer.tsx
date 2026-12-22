@@ -50,7 +50,7 @@ export default function Footer() {
         </p>
         <div className='cta-item'>
           <a
-            href='mailto:mnacakanyan.lalvar@gmail.com'
+            href='mailto:mnatsakanyan.lalvar@gmail.com'
             className='group font-display inline-flex flex-wrap items-center justify-center gap-2 text-4xl leading-tight font-bold tracking-tight sm:gap-4 sm:text-6xl lg:text-7xl'
           >
             <span className='text-gradient'>Let&apos;s work together</span>
@@ -65,11 +65,11 @@ export default function Footer() {
         </p>
         <div className='cta-item mt-10'>
           <a
-            href='mailto:mnacakanyan.lalvar@gmail.com'
+            href='mailto:mnatsakanyan.lalvar@gmail.com'
             className='glass hover:border-primary/30 hover:text-foreground text-muted-foreground inline-flex items-center gap-2.5 rounded-full px-6 py-3 text-base transition-colors duration-300'
           >
             <FaEnvelope className='text-primary size-4 shrink-0' aria-hidden />
-            mnacakanyan.lalvar@gmail.com
+            mnatsakanyan.lalvar@gmail.com
           </a>
         </div>
       </div>
@@ -104,7 +104,7 @@ export default function Footer() {
                   label='GitHub'
                 />
                 <SocialButton
-                  href='mailto:mnacakanyan.lalvar@gmail.com'
+                  href='mailto:mnatsakanyan.lalvar@gmail.com'
                   icon={
                     <FaEnvelope className='size-[18px] shrink-0' aria-hidden />
                   }

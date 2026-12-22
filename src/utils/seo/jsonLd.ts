@@ -12,7 +12,7 @@ export function generateSiteJsonLd(): object {
     alternateName: 'Lalvar',
     givenName: 'Lalvar',
     familyName: 'Mnatsakanyan',
-    email: 'mailto:mnacakanyan.lalvar@gmail.com',
+    email: 'mailto:mnatsakanyan.lalvar@gmail.com',
     jobTitle: 'Frontend Developer',
     description: `Frontend Developer with ${yearsOfExperience}+ years of experience specializing in React, Next.js, Vue.js, and modern web development. Currently working at Shiftr, building e-commerce platforms and custom dashboards.`,
     url: APP_URL,

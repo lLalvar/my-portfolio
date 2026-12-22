@@ -28,44 +28,37 @@ export default function SectionHeading({
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
       if (!titleRef.current) return
 
+      const scrollTrigger = {
+        trigger: containerRef.current,
+        start: 'top 80%',
+      }
+
+      gsap
+        .timeline({ scrollTrigger, defaults: { ease: 'power3.out' } })
+        .from('.section-badge', { y: 24, autoAlpha: 0, duration: 0.5 })
+        .from('.section-desc', { y: 24, autoAlpha: 0, duration: 0.6 }, 0.65)
+
+      // autoSplit re-splits when the web font loads or the width changes
       const split = SplitText.create(titleRef.current, {
         type: 'lines',
         mask: 'lines',
-      })
-
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: containerRef.current,
-          start: 'top 80%',
-        },
-      })
-
-      tl.from('.section-badge', {
-        y: 24,
-        autoAlpha: 0,
-        duration: 0.5,
-        ease: 'power3.out',
-      })
-        .from(
-          split.lines,
-          {
-            yPercent: 110,
+        autoSplit: true,
+        onSplit: (self) => {
+          // room for descenders (g, j, p), which the line mask would cut off
+          gsap.set(self.masks, {
+            paddingBottom: '0.2em',
+            marginBottom: '-0.2em',
+          })
+          return gsap.from(self.lines, {
+            yPercent: 130,
             stagger: 0.1,
             duration: 0.9,
+            delay: 0.25,
             ease: 'power3.out',
-          },
-          '-=0.25'
-        )
-        .from(
-          '.section-desc',
-          {
-            y: 24,
-            autoAlpha: 0,
-            duration: 0.6,
-            ease: 'power3.out',
-          },
-          '-=0.5'
-        )
+            scrollTrigger,
+          })
+        },
+      })
 
       return () => split.revert()
     },

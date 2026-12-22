@@ -122,9 +122,13 @@ function ParticleField({ isMobile }: { isMobile: boolean }) {
 function Rig({
   children,
   baseX,
+  baseY,
+  size,
 }: {
   children: React.ReactNode
   baseX: number
+  baseY: number
+  size: number
 }) {
   const groupRef = useRef<THREE.Group>(null)
   const pointer = usePointer()
@@ -139,7 +143,10 @@ function Rig({
     const tx = baseX * Math.cos(p * Math.PI * 2.5) + pointer.current.x * 0.35
     // weaves vertically, then sinks so it ends as a sunrise behind the footer
     const ty =
-      Math.sin(p * Math.PI * 3) * 1.0 - 2.1 * p * p + pointer.current.y * 0.2
+      baseY * (1 - p) +
+      Math.sin(p * Math.PI * 3) * 1.0 -
+      2.1 * p * p +
+      pointer.current.y * 0.2
     const tz = -1.6 * Math.sin(p * Math.PI)
 
     g.position.x = THREE.MathUtils.damp(g.position.x, tx, 2.5, delta)
@@ -148,7 +155,7 @@ function Rig({
 
     // full size at top, shrinks mid-page, comes back a bit smaller at the end
     const targetScale =
-      (0.72 + 0.28 * Math.cos(p * Math.PI * 2)) * (1 - 0.18 * p)
+      size * (0.72 + 0.28 * Math.cos(p * Math.PI * 2)) * (1 - 0.18 * p)
     g.scale.setScalar(THREE.MathUtils.damp(g.scale.x, targetScale, 2.5, delta))
 
     // spins up a full turn over the journey
@@ -167,7 +174,7 @@ function Rig({
   })
 
   return (
-    <group ref={groupRef} position={[baseX, 0, 0]}>
+    <group ref={groupRef} position={[baseX, baseY, 0]} scale={size}>
       {children}
     </group>
   )
@@ -188,7 +195,11 @@ export default function HeroScene() {
       <ambientLight intensity={0.25} />
       <pointLight position={[4, 3, 4]} intensity={40} color='#ff8a4d' />
       <pointLight position={[-5, -2, -3]} intensity={25} color='#4d7dff' />
-      <Rig baseX={isMobile ? 0 : 1.9}>
+      <Rig
+        baseX={isMobile ? 0 : 1.9}
+        baseY={isMobile ? -1.35 : 0}
+        size={isMobile ? 0.5 : 1}
+      >
         <EmberOrb />
       </Rig>
       <ParticleField isMobile={isMobile} />

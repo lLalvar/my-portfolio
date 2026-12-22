@@ -16,10 +16,11 @@ import {
 } from 'react-icons/si'
 
 import SectionHeading from '@/components/SectionHeading'
+import { cn } from '@/lib/utils'
 
 const skills = [
   { name: 'React', icon: '/icons/react.png' },
-  { name: 'Next.js', icon: '/icons/nextjs.png' },
+  { name: 'Next.js', icon: '/icons/nextjs.png', invert: true },
   { name: 'Vue.js', icon: '/icons/vue.png' },
   { name: 'Nuxt.js', icon: '/icons/nuxt.svg' },
   { name: 'TypeScript', icon: '/icons/typescript.png' },
@@ -57,7 +58,7 @@ function MarqueeRow({ reverse = false }: { reverse?: boolean }) {
                 alt=''
                 fill
                 sizes='24px'
-                className='object-contain'
+                className={cn('object-contain', skill.invert && 'invert')}
               />
             </div>
             <span className='text-base font-medium whitespace-nowrap'>
@@ -140,7 +141,7 @@ export default function Skills() {
                       alt={skill.name}
                       fill
                       sizes='48px'
-                      className='object-contain'
+                      className={cn('object-contain', skill.invert && 'invert')}
                     />
                   </div>
                   <span className='text-base font-medium'>{skill.name}</span>

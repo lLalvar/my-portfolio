@@ -26,6 +26,10 @@ export default function Hero() {
       const split = SplitText.create(titleRef.current, {
         type: 'chars',
         mask: 'chars',
+        smartWrap: true,
+        // transformed letters don't show a parent's clipped background, so the
+        // gradient name slides in as one piece inside its own mask
+        ignore: '.hero-name-mask',
       })
 
       // un-hide the containers (CSS keeps them invisible until this runs);
@@ -44,6 +48,7 @@ export default function Hero() {
           },
           '-=0.3'
         )
+        .from('.hero-name', { yPercent: 120, duration: 0.9 }, '-=0.65')
         .from(
           '.hero-copy',
           { y: 30, autoAlpha: 0, duration: 0.6, stagger: 0.12 },
@@ -109,10 +114,15 @@ export default function Hero() {
             ref={titleRef}
             className='font-display mb-6 text-5xl leading-[1.05] font-bold tracking-tight sm:text-6xl lg:text-8xl'
           >
-            Hi, I&apos;m <span className='text-gradient'>Lalvar</span>
+            Hi, I&apos;m{' '}
+            <span className='hero-name-mask inline-block overflow-clip'>
+              <span className='hero-name text-gradient inline-block'>
+                Lalvar
+              </span>
+            </span>
           </h1>
 
-          <p className='hero-copy text-muted-foreground mb-3 max-w-2xl text-lg md:text-xl'>
+          <p className='hero-copy text-muted-foreground mb-3 max-w-xl text-lg md:text-xl'>
             Frontend Developer with {yearsOfExperience}+ years of experience
             specializing in{' '}
             <span className='text-foreground font-semibold'>
@@ -121,7 +131,7 @@ export default function Hero() {
             , and modern web development. I build responsive, accessible, and
             high-performance web applications.
           </p>
-          <p className='hero-copy text-muted-foreground mb-8 max-w-2xl text-base md:text-lg'>
+          <p className='hero-copy text-muted-foreground mb-8 max-w-xl text-base md:text-lg'>
             Currently working at{' '}
             <span className='text-foreground font-medium'>Shiftr</span> as a
             Frontend Developer, building e-commerce platforms and custom

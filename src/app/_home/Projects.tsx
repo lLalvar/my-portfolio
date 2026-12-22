@@ -1,124 +1,39 @@
 'use client'
 
-import Link from 'next/link'
 import { useRef } from 'react'
 
 import { useGSAP } from '@gsap/react'
 import { gsap } from 'gsap'
-import {
-  Bot,
-  Calculator,
-  Code,
-  LayoutDashboard,
-  Rocket,
-  ShoppingCart,
-  TrendingUp,
-  UtensilsCrossed,
-  Wine,
-} from 'lucide-react'
+import { Code } from 'lucide-react'
+import { FaGithub } from 'react-icons/fa6'
 
-import FunProjectCard from '@/components/FunProjectCard'
+import FeaturedProjectCard from '@/components/FeaturedProjectCard'
+import ProjectLinks from '@/components/ProjectLinks'
 import SectionHeading from '@/components/SectionHeading'
 import { buttonVariants } from '@/components/ui/button'
+import { earlyProjects, featuredProjects } from '@/content/projects'
 
-const projects = [
-  {
-    id: 2,
-    title: 'Cryptoverse',
-    description:
-      'A cryptocurrency dashboard with real-time data, charts, and news aggregation.',
-    tags: ['React', 'API', 'Chart.js'],
-    url: 'https://lalvar-cryptoverse.netlify.app',
-    githubUrl: 'https://github.com/lLalvar/cryptoverse',
-    image: '/api/placeholder/600/400',
-    color: 'hsl(215, 100%, 60%)',
-    icon: TrendingUp,
-  },
-  {
-    id: 3,
-    title: 'React Recipe App',
-    description:
-      'A recipe app built with React that allows users to search and save their favorite recipes.',
-    tags: ['React', 'API', 'Hooks'],
-    url: 'https://lalvar-react-recipe-app.netlify.app',
-    githubUrl: 'https://github.com/lLalvar/React-Recip-App',
-    image: '/api/placeholder/600/400',
-    color: 'hsl(40, 100%, 60%)',
-    icon: UtensilsCrossed,
-  },
-  {
-    id: 1,
-    title: 'Electronics Store',
-    description:
-      'An e-commerce platform for electronics with cart functionality and payment integration.',
-    tags: ['Vue.js', 'Swiper', 'Pinia'],
-    url: 'https://lalvar-electronics-store.netlify.app',
-    githubUrl: 'https://github.com/lLalvar/Electronics-store',
-    image: '/api/placeholder/600/400',
-    color: 'hsl(170, 100%, 40%)',
-    icon: ShoppingCart,
-  },
-  {
-    id: 4,
-    title: 'React Dashboard',
-    description:
-      'Admin dashboard with data visualization, user management, and responsive design.',
-    tags: ['React', 'Material UI', 'Nivo Charts'],
-    url: 'https://lalvar-react-admin-dashboard.netlify.app/',
-    githubUrl: 'https://github.com/lLalvar/react-admin-dashboard',
-    image: '/api/placeholder/600/400',
-    color: 'hsl(280, 100%, 65%)',
-    icon: LayoutDashboard,
-  },
-  {
-    id: 5,
-    title: 'Pizza Ordering App',
-    description:
-      'Next.js application for ordering pizzas with user authentication and order tracking.',
-    tags: ['Next.js', 'Tailwind'],
-    url: 'https://nextjs-pizza-ordering-app.netlify.app',
-    githubUrl: 'https://github.com/lLalvar/Pizza-Ordering-App',
-    image: '/api/placeholder/600/400',
-    color: 'hsl(15, 100%, 50%)',
-    icon: UtensilsCrossed,
-  },
-  {
-    id: 8,
-    title: 'Calculator App',
-    description:
-      'A simple calculator app built with JavaScript and deployed on GitHub Pages.',
-    tags: ['JavaScript', 'HTML/CSS'],
-    url: 'https://llalvar.github.io/Calculator_App',
-    githubUrl: 'https://github.com/lLalvar/Calculator_App',
-    image: '/api/placeholder/600/400',
-    color: 'hsl(300, 100%, 60%)',
-    icon: Calculator,
-  },
-  {
-    id: 11,
-    title: 'Cocktail Website',
-    description:
-      'A Vue.js website for browsing and searching cocktail recipes.',
-    tags: ['Vue.js', 'API', 'CSS'],
-    url: 'https://lalvar-vuejs-cocktial.netlify.app',
-    githubUrl: 'https://github.com/lLalvar/Vue.js-Cocktail-website',
-    image: '/api/placeholder/600/400',
-    color: 'hsl(340, 100%, 60%)',
-    icon: Wine,
-  },
-  {
-    id: 12,
-    title: 'GPT-3',
-    description:
-      'Modern UI/UX website showcasing OpenAI GPT-3 capabilities and use cases.',
-    tags: ['React', 'CSS', 'Responsive Design'],
-    url: 'https://gpt3-react-mastery.netlify.app',
-    githubUrl: 'https://github.com/lLalvar/gpt3',
-    image: '/api/placeholder/600/400',
-    color: 'hsl(36, 100%, 50%)',
-    icon: Bot,
-  },
-]
+function EraHeading({
+  years,
+  title,
+  children,
+}: {
+  years: string
+  title: string
+  children: React.ReactNode
+}) {
+  return (
+    <div className='era-heading mb-8 max-w-2xl md:mb-10'>
+      <h3 className='font-display text-2xl font-bold tracking-tight md:text-3xl'>
+        <span className='text-primary mr-3'>{years}</span>
+        {title}
+      </h3>
+      <p className='text-muted-foreground mt-3 text-base md:text-lg'>
+        {children}
+      </p>
+    </div>
+  )
+}
 
 export default function Projects() {
   const containerRef = useRef<HTMLElement>(null)
@@ -127,30 +42,36 @@ export default function Projects() {
     () => {
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
-      // cards rise in with a slight alternating drift as they enter
-      gsap.utils.toArray<HTMLElement>('.project-item').forEach((item, i) => {
-        gsap.from(item, {
-          y: 80,
-          autoAlpha: 0,
-          rotate: i % 2 === 0 ? -1.5 : 1.5,
-          duration: 0.9,
-          ease: 'power3.out',
-          scrollTrigger: {
-            trigger: item,
-            start: 'top 85%',
-          },
+      gsap.utils
+        .toArray<HTMLElement>('.era-heading, .early-project, .projects-cta')
+        .forEach((item) => {
+          gsap.from(item, {
+            y: 40,
+            autoAlpha: 0,
+            duration: 0.7,
+            ease: 'power3.out',
+            scrollTrigger: { trigger: item, start: 'top 88%' },
+          })
         })
-      })
 
-      gsap.from('.projects-cta', {
-        y: 30,
-        autoAlpha: 0,
-        duration: 0.6,
-        ease: 'power3.out',
-        scrollTrigger: {
-          trigger: '.projects-cta',
-          start: 'top 90%',
-        },
+      // the two phone screens drift at different speeds as you scroll past
+      gsap.utils.toArray<HTMLElement>('.project-item').forEach((item) => {
+        item.querySelectorAll('.project-shot').forEach((shot, i) => {
+          gsap.fromTo(
+            shot,
+            { y: i === 0 ? 30 : 80 },
+            {
+              y: i === 0 ? -30 : -80,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: item,
+                start: 'top bottom',
+                end: 'bottom top',
+                scrub: 0.5,
+              },
+            }
+          )
+        })
       })
     },
     { scope: containerRef }
@@ -162,37 +83,83 @@ export default function Projects() {
       id='projects'
       className='relative py-16 md:py-24'
     >
-      <div className='bg-primary/5 pointer-events-none absolute top-1/3 -right-32 h-96 w-96 rounded-full blur-3xl' />
+      <div className='bg-primary/5 pointer-events-none absolute top-1/3 right-0 h-96 w-96 rounded-full blur-3xl' />
 
       <div className='relative container'>
         <SectionHeading
           icon={Code}
           label='Projects'
-          title='Featured Projects'
-          description='A collection of projects showcasing my skills in building modern web applications with React, Next.js, Vue.js, and more.'
+          title='From a calculator to full apps'
+          description='I learned to build by hand, before AI coding tools. Now I use them to take on bigger projects, in languages and platforms beyond the web.'
         />
 
-        <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
-          {projects.map((project) => (
-            <div key={project.id} className='project-item'>
-              <FunProjectCard project={project} />
-            </div>
+        <EraHeading years='2021–2022' title='Learning by hand'>
+          My first projects, from before AI coding tools. I keep them here
+          because this is where I learned the fundamentals.
+        </EraHeading>
+
+        <ul className='grid gap-4 md:grid-cols-3'>
+          {earlyProjects.map((project) => (
+            <li
+              key={project.title}
+              className='early-project glass flex flex-col rounded-xl p-6'
+            >
+              <p className='text-muted-foreground mb-1 text-base'>
+                {project.year}
+              </p>
+              <h4 className='font-display mb-2 text-xl font-bold tracking-tight'>
+                {project.title}
+              </h4>
+              <p className='text-muted-foreground mb-4'>
+                {project.description}
+              </p>
+              <p className='mb-5 text-base'>{project.stack.join(', ')}</p>
+              <div className='mt-auto'>
+                <ProjectLinks title={project.title} links={project.links} />
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        <div className='my-20 md:my-28'>
+          <EraHeading years='2023–2025' title='Client work'>
+            Online stores, dashboards and admin panels for companies. Most of it
+            is private, so it&apos;s described under{' '}
+            <a
+              href='#experience'
+              className='text-foreground hover:text-primary underline underline-offset-4 transition-colors'
+            >
+              Experience
+            </a>
+            .
+          </EraHeading>
+        </div>
+
+        <EraHeading years='2026' title='Building with AI'>
+          AI writes much of the code now. I decide what to build, set the
+          direction, and test the result on real devices.
+        </EraHeading>
+
+        <div className='mt-14 space-y-24 md:space-y-36'>
+          {featuredProjects.map((project, i) => (
+            <FeaturedProjectCard
+              key={project.title}
+              project={project}
+              flipped={i % 2 === 1}
+            />
           ))}
         </div>
 
-        <div className='projects-cta mt-10 flex justify-center'>
-          <Link
+        <div className='projects-cta mt-20 flex justify-center md:mt-28'>
+          <a
             href='https://github.com/lLalvar'
             target='_blank'
             rel='noopener noreferrer'
-            className={buttonVariants({
-              variant: 'secondary',
-              size: 'lg',
-            })}
+            className={buttonVariants({ variant: 'secondary', size: 'lg' })}
           >
-            <Rocket size={16} className='mr-2' />
-            See More on GitHub
-          </Link>
+            <FaGithub className='size-4' aria-hidden />
+            See more on GitHub
+          </a>
         </div>
       </div>
     </section>
