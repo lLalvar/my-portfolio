@@ -1,6 +1,6 @@
 # The 3D desk
 
-The model behind `/desk`, built in Blender from scripts. Every device has its real size; positions come from photos of the desk.
+The model on the home page, built in Blender from scripts. Every device has its real size; positions come from photos of the desk.
 
 | File          | What it does                                                      |
 | ------------- | ----------------------------------------------------------------- |
@@ -25,4 +25,4 @@ To look at it without baking, give a camera position, the point it looks at, the
 blender -b --factory-startup -P build.py -- $W preview 0,150,130 0,103,-10 75 front
 ```
 
-The light and shadow are baked into `light-*.webp`, so the page needs no lamps. After moving anything, retake `desk.webp` and `desk-phone.webp` too: they are screenshots of the page, shown while the 3D loads and on phones.
+The light and shadow are baked into `light-*.webp`, so the page needs no lamps. After moving anything, retake `desk.webp`, `desk-phone.webp` and `public/og.jpg` too: they are screenshots of the page, shown while the 3D loads and on phones.

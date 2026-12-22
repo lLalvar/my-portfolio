@@ -6,8 +6,8 @@ import { useEffect, useState } from 'react'
  * Mounts the WebGL scene only when it can actually run well: waits for the
  * browser to go idle (so it never competes with the initial page load), then
  * verifies hardware-accelerated WebGL is available. Headless/software
- * renderers (SwiftShader, llvmpipe) and reduced-motion users get the static
- * CSS glow instead.
+ * renderers (SwiftShader, llvmpipe) and reduced-motion users get still
+ * pictures instead.
  */
 export function useCanRun3D() {
   const [ok, setOk] = useState(false)
@@ -29,7 +29,7 @@ export function useCanRun3D() {
         if (/swiftshader|llvmpipe|software|basic render/i.test(renderer)) return
         setOk(true)
       } catch {
-        // no WebGL at all — keep the CSS fallback
+        // no WebGL at all — keep the still pictures
       }
     }
 

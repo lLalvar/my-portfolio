@@ -1,5 +1,4 @@
 import JsonLdScript from '@/components/JsonLdScript'
-import { ThemeProvider } from '@/components/theme-provider'
 import { generateSiteJsonLd } from '@/utils/seo/jsonLd'
 import { mainMetadata } from '@/utils/seo/metadata'
 
@@ -19,21 +18,11 @@ export default function RootLayout({
     <html
       lang='en'
       className={`${geistSans.variable} ${geistMono.variable} ${spaceGrotesk.variable}`}
-      suppressHydrationWarning
     >
       <head>
         <JsonLdScript jsonLd={jsonLd} />
       </head>
-      <body className='antialiased'>
-        <ThemeProvider
-          attribute='class'
-          defaultTheme='dark'
-          forcedTheme='dark'
-          disableTransitionOnChange
-        >
-          {children}
-        </ThemeProvider>
-      </body>
+      <body className='antialiased'>{children}</body>
     </html>
   )
 }

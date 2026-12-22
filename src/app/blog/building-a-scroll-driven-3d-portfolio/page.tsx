@@ -1,11 +1,10 @@
 import { Metadata } from 'next'
 import Link from 'next/link'
 
-import { ArrowLeft, Calendar, Clock } from 'lucide-react'
-
-import { Badge } from '@/components/ui/badge'
+import { linkClass } from '@/components/site/styles'
 import { APP_URL } from '@/constants'
 import { posts } from '@/content/posts'
+import { formatDate } from '@/utils/date'
 
 const post = posts.find(
   (p) => p.slug === 'building-a-scroll-driven-3d-portfolio'
@@ -41,7 +40,7 @@ const jsonLd = {
 
 function Code({ children }: { children: string }) {
   return (
-    <pre className='glass my-6 overflow-x-auto rounded-xl p-5 text-sm leading-relaxed'>
+    <pre className='bg-card border-border my-8 overflow-x-auto rounded-xl border p-5 text-sm leading-6'>
       <code className='font-mono'>{children}</code>
     </pre>
   )
@@ -49,22 +48,15 @@ function Code({ children }: { children: string }) {
 
 function H2({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className='font-display mt-12 mb-4 text-2xl font-bold tracking-tight md:text-3xl'>
+    <h2 className='font-display mt-12 mb-4 text-2xl font-medium tracking-tight md:text-3xl'>
       {children}
     </h2>
   )
 }
 
 function P({ children }: { children: React.ReactNode }) {
-  return <p className='text-muted-foreground mb-5 leading-relaxed'>{children}</p>
+  return <p className='mb-5 text-lg leading-8'>{children}</p>
 }
-
-const formatDate = (date: string) =>
-  new Date(date).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  })
 
 export default function PostPage() {
   return (
@@ -74,32 +66,24 @@ export default function PostPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-
-
-      <main className='container max-w-3xl pt-32 pb-16 md:pt-40 md:pb-20'>
+      <main className='mx-auto max-w-3xl px-6 pt-32 pb-16 md:pt-40 md:pb-20'>
         <article>
-          <div className='text-muted-foreground mb-4 flex flex-wrap items-center gap-4 text-sm'>
-            <span className='flex items-center gap-1.5'>
-              <Calendar size={14} />
-              {formatDate(post.date)}
-            </span>
-            <span className='flex items-center gap-1.5'>
-              <Clock size={14} />
-              {post.readingTime}
-            </span>
-          </div>
+          <p className='text-muted-foreground mb-4'>
+            {formatDate(post.date)}, {post.readingTime}
+          </p>
 
-          <h1 className='font-display mb-6 text-3xl font-bold tracking-tight md:text-5xl md:leading-[1.1]'>
+          <h1 className='font-display mb-8 text-3xl leading-[1.1] font-medium tracking-tight md:text-5xl'>
             {post.title}
           </h1>
 
-          <div className='mb-10 flex flex-wrap gap-2'>
-            {post.tags.map((tag) => (
-              <Badge key={tag} variant='secondary' className='bg-muted'>
-                {tag}
-              </Badge>
-            ))}
-          </div>
+          <p className='text-muted-foreground border-border mb-8 border-y py-4 leading-7'>
+            Update, December 2026: this is about the previous version of this
+            site. The{' '}
+            <Link href='/' className={linkClass}>
+              home page
+            </Link>{' '}
+            is now a 3D model of my desk.
+          </p>
 
           <P>
             I recently rebuilt my portfolio around one idea: a glowing 3D
@@ -116,9 +100,9 @@ export default function PostPage() {
             the WebGL scene (v9 is the React 19-compatible major),{' '}
             <strong>GSAP 3</strong> with ScrollTrigger for scroll animations,
             and <strong>Lenis</strong> for smooth scrolling. Since GSAP 3.13,
-            all the formerly-paid plugins — including SplitText — are free, which
-            changes the calculus a lot: character-level text reveals used to be
-            the main reason people paid for Club GreenSock.
+            all the formerly-paid plugins — including SplitText — are free,
+            which changes the calculus a lot: character-level text reveals used
+            to be the main reason people paid for Club GreenSock.
           </P>
 
           <H2>Wiring Lenis into ScrollTrigger</H2>
@@ -195,17 +179,17 @@ group.position.y = THREE.MathUtils.damp(group.position.y, y, 2.5, delta)`}</Code
             the whole canvas to 30% opacity while you&apos;re in the content
             sections (and brings it back for the finale), the glass cards got a
             more opaque background, and I bumped the muted text color&apos;s
-            lightness. If you build something like this, budget as much time
-            for legibility as for the effect itself.
+            lightness. If you build something like this, budget as much time for
+            legibility as for the effect itself.
           </P>
 
           <H2>The SSR flash</H2>
           <P>
             The nastiest bug: on reload, the server-rendered hero painted fully
             visible, then GSAP hydrated, hid everything, and played the intro —
-            a flash of content that vanishes and re-animates. The fix is to
-            hide the hero in CSS from the very first byte, then let GSAP
-            un-hide it in the same layout effect that builds the timeline:
+            a flash of content that vanishes and re-animates. The fix is to hide
+            the hero in CSS from the very first byte, then let GSAP un-hide it
+            in the same layout effect that builds the timeline:
           </P>
           <Code>{`@media (prefers-reduced-motion: no-preference) {
   .hero-content { visibility: hidden; }
@@ -228,8 +212,8 @@ gsap.set('.hero-content', { autoAlpha: 1 })`}</Code>
             <code className='font-mono text-sm'>
               dynamic(() =&gt; import(...), {'{ ssr: false }'})
             </code>{' '}
-            so the page is readable before the scene exists. The main page
-            stays fully static — Next.js prerenders everything, and the orb is
+            so the page is readable before the scene exists. The main page stays
+            fully static — Next.js prerenders everything, and the orb is
             progressive enhancement on top.
           </P>
 
@@ -238,26 +222,16 @@ gsap.set('.hero-content', { autoAlpha: 1 })`}</Code>
             The whole effect is maybe 300 lines. The libraries have gotten so
             good that the hard part isn&apos;t the 3D — it&apos;s restraint:
             dimming your effect so people can read, respecting reduced motion,
-            and keeping the first paint fast. If you want to see it live,{' '}
-            <Link href='/' className='text-primary hover:underline'>
-              it&apos;s running on this site
-            </Link>
-            .
+            and keeping the first paint fast.
           </P>
         </article>
 
         <div className='border-border/60 mt-16 border-t pt-8'>
-          <Link
-            href='/blog'
-            className='text-primary flex items-center gap-2 font-medium hover:underline'
-          >
-            <ArrowLeft size={16} />
+          <Link href='/blog' className={linkClass}>
             All posts
           </Link>
         </div>
       </main>
-
-
     </>
   )
 }

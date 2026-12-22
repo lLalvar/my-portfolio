@@ -1,6 +1,5 @@
-import Footer from '@/components/Footer'
-import Header from '@/components/Header'
-import SmoothScroll from '@/components/SmoothScroll'
+import SiteFooter from '@/components/site/SiteFooter'
+import SiteHeader from '@/components/site/SiteHeader'
 
 export default function BlogLayout({
   children,
@@ -8,13 +7,10 @@ export default function BlogLayout({
   children: React.ReactNode
 }) {
   return (
-    <SmoothScroll>
-      <div className='bg-background text-foreground relative min-h-dvh'>
-        <div className='noise-overlay' aria-hidden />
-        <Header />
-        {children}
-        <Footer />
-      </div>
-    </SmoothScroll>
+    <div className='relative flex min-h-dvh flex-col'>
+      <SiteHeader />
+      <div className='grow'>{children}</div>
+      <SiteFooter />
+    </div>
   )
 }

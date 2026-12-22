@@ -1,23 +1,31 @@
 import Link from 'next/link'
 
-import { buttonVariants } from '@/components/ui/button'
+import SiteHeader from '@/components/site/SiteHeader'
+import {
+  headingClass,
+  pageWidthClass,
+  primaryButtonClass,
+} from '@/components/site/styles'
 import { cn } from '@/lib/utils'
 
 export default function NotFound() {
   return (
-    <div className='text-foreground flex h-[calc(100dvh-414px)] flex-col items-center justify-center gap-4 pt-12'>
-      <div className='text-6xl font-bold'>404</div>
-      <h1 className='text-2xl'>Not Found</h1>
-      <Link
-        href='/'
+    <div className='relative'>
+      <SiteHeader />
+      <main
         className={cn(
-          buttonVariants({
-            className: 'px-6',
-          })
+          pageWidthClass,
+          'flex min-h-dvh flex-col items-start justify-center'
         )}
       >
-        Go Home
-      </Link>
+        <h1 className={cn(headingClass, 'mb-4')}>This page does not exist</h1>
+        <p className='text-muted-foreground mb-8 text-lg'>
+          The link may be old or mistyped.
+        </p>
+        <Link href='/' className={primaryButtonClass}>
+          Go to the home page
+        </Link>
+      </main>
     </div>
   )
 }

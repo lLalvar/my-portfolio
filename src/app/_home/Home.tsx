@@ -3,42 +3,35 @@
 import dynamic from 'next/dynamic'
 import Image, { getImageProps } from 'next/image'
 import Link from 'next/link'
-import {
-  type CSSProperties,
-  type ReactNode,
-  useCallback,
-  useRef,
-  useState,
-} from 'react'
+import { type ReactNode, useCallback, useRef, useState } from 'react'
 
 import type { EarlyScreen } from '@/components/desk/Desk'
 import { PANEL_WIDTH } from '@/components/desk/panel'
 import type { StopId } from '@/components/desk/stops'
+import SiteHeader from '@/components/site/SiteHeader'
+import {
+  headingClass,
+  linkClass,
+  pageWidthClass,
+  primaryButtonClass,
+  quietButtonClass,
+} from '@/components/site/styles'
+import { EMAIL, GITHUB, LINKEDIN } from '@/config/links'
 import {
   type FeaturedProject,
   earlyProjects,
   featuredProjects,
 } from '@/content/projects'
 import { useCanRun3D } from '@/hooks/useCanRun3D'
+import { useKeepPlace } from '@/hooks/useKeepPlace'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/lib/utils'
+
+import Experience from './Experience'
 
 const DeskScene = dynamic(() => import('@/components/desk/DeskScene'), {
   ssr: false,
 })
-
-const EMAIL = 'mnatsakanyan.lalvar@gmail.com'
-
-/** Daylight palette. The page colour is the wall behind the desk. */
-const PALETTE = {
-  '--background': '#ece8e4',
-  '--foreground': '#1a1b1d',
-  '--muted-foreground': '#47443f',
-  '--border': 'rgb(26 27 29 / 0.14)',
-  '--primary': '#ff6a33',
-  '--primary-foreground': '#1a1b1d',
-  '--ring': '#1a1b1d',
-} as CSSProperties
 
 const EARLY_SCREEN: Record<string, EarlyScreen> = {
   Calculator: 'calculator',
@@ -46,19 +39,11 @@ const EARLY_SCREEN: Record<string, EarlyScreen> = {
   'React Dashboard': 'dashboard',
 }
 
-const linkClass =
-  'underline decoration-foreground/30 underline-offset-4 transition-colors duration-150 hover:decoration-primary hover:decoration-2'
-
-const buttonClass =
-  'inline-flex h-12 items-center rounded-lg px-5 text-base font-medium transition-[background-color,scale] duration-150 active:scale-[0.98]'
-
 function ProjectText({ project }: { project: FeaturedProject }) {
   return (
     <>
       <p className='text-muted-foreground mb-2'>{project.date}</p>
-      <h2 className='font-display mb-4 text-4xl leading-[1.08] font-medium tracking-tight xl:text-5xl'>
-        {project.title}
-      </h2>
+      <h2 className={cn(headingClass, 'mb-4')}>{project.title}</h2>
       <p className='mb-4 text-lg leading-7 xl:text-xl xl:leading-8'>
         {project.tagline}
       </p>
@@ -121,7 +106,7 @@ function DeskPicture({ className }: { className?: string }) {
   )
 }
 
-export default function DeskPage({ years }: { years: number }) {
+export default function Home({ years }: { years: number }) {
   const root = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const sections = useRef(new Map<StopId, HTMLElement>())
@@ -136,6 +121,7 @@ export default function DeskPage({ years }: { years: number }) {
   const wide = useMediaQuery('(min-width: 1024px) and (min-aspect-ratio: 5/4)')
   const canRun3D = useCanRun3D()
   const in3D = wide && canRun3D
+  const main = useKeepPlace(in3D)
 
   const section = (
     id: StopId,
@@ -153,7 +139,13 @@ export default function DeskPage({ years }: { years: number }) {
       }}
       className={cn(
         'relative',
-        in3D ? 'h-[150vh]' : id === 'hero' ? 'pt-20 lg:pt-0' : 'py-16 lg:py-24'
+        in3D
+          ? id === 'contact'
+            ? 'h-dvh'
+            : 'h-[150vh]'
+          : id === 'hero'
+            ? 'pt-20 lg:pt-0'
+            : 'py-16 lg:py-24'
       )}
     >
       {id === 'hero' && (
@@ -166,7 +158,7 @@ export default function DeskPage({ years }: { years: number }) {
       )}
       <div
         className={cn(
-          'mx-auto max-w-[100rem] px-6 lg:px-16',
+          pageWidthClass,
           in3D
             ? 'sticky top-0 flex h-dvh items-center'
             : id === 'hero'
@@ -192,9 +184,9 @@ export default function DeskPage({ years }: { years: number }) {
   const [screenRuler, steadyReps, edgePanels] = featuredProjects
 
   const phones = (project: FeaturedProject) =>
-    project.media.kind === 'phones' && (
+    project.shots.length > 0 && (
       <div className='flex justify-center gap-4 sm:gap-6'>
-        {project.media.shots.map((shot) => (
+        {project.shots.map((shot) => (
           <Image
             key={shot.src}
             src={shot.src}
@@ -211,7 +203,6 @@ export default function DeskPage({ years }: { years: number }) {
   return (
     <div
       ref={root}
-      style={PALETTE}
       className='bg-background text-foreground relative font-sans'
     >
       {in3D && (
@@ -237,26 +228,9 @@ export default function DeskPage({ years }: { years: number }) {
         </div>
       )}
 
-      <header className='absolute inset-x-0 top-0 z-20'>
-        <div className='mx-auto flex h-20 max-w-[100rem] items-center justify-between px-6 lg:px-16'>
-          <Link href='/desk' className='font-display text-xl font-medium'>
-            Lalvar
-          </Link>
-          <nav aria-label='Main' className='flex items-center gap-6'>
-            <a href='#early' className={linkClass}>
-              Projects
-            </a>
-            <Link href='/#experience' className={linkClass}>
-              Experience
-            </Link>
-            <Link href='/blog' className={linkClass}>
-              Blog
-            </Link>
-          </nav>
-        </div>
-      </header>
+      <SiteHeader />
 
-      <main className='relative'>
+      <main ref={main} className='relative'>
         {section(
           'hero',
           'left',
@@ -270,22 +244,10 @@ export default function DeskPage({ years }: { years: number }) {
               because I want to use it.
             </p>
             <div className='flex flex-wrap gap-3'>
-              <a
-                href='#early'
-                className={cn(
-                  buttonClass,
-                  'bg-primary text-primary-foreground hover:bg-[#ff7d4d]'
-                )}
-              >
+              <a href='#projects' className={primaryButtonClass}>
                 See my projects
               </a>
-              <a
-                href={`mailto:${EMAIL}`}
-                className={cn(
-                  buttonClass,
-                  'bg-foreground/8 hover:bg-foreground/14'
-                )}
-              >
+              <a href={`mailto:${EMAIL}`} className={quietButtonClass}>
                 Email me
               </a>
             </div>
@@ -293,11 +255,11 @@ export default function DeskPage({ years }: { years: number }) {
         )}
 
         {section(
-          'early',
+          'projects',
           'left',
           <>
             <p className='text-muted-foreground mb-2'>2021 to 2022</p>
-            <h2 className='font-display mb-4 text-4xl leading-[1.08] font-medium tracking-tight xl:text-5xl'>
+            <h2 className={cn(headingClass, 'mb-4')}>
               I learned to build by hand
             </h2>
             <p className='text-muted-foreground mb-6'>
@@ -319,7 +281,7 @@ export default function DeskPage({ years }: { years: number }) {
                       <span>
                         {project.title}
                         {early === screen && (
-                          <span className='text-muted-foreground ml-3 text-base font-normal'>
+                          <span className='text-muted-foreground ml-3 hidden text-base font-normal lg:inline'>
                             on the screen now
                           </span>
                         )}
@@ -364,8 +326,8 @@ export default function DeskPage({ years }: { years: number }) {
           'client',
           'left',
           <>
-            <p className='text-muted-foreground mb-2'>2023 to 2025</p>
-            <h2 className='font-display mb-4 text-4xl leading-[1.08] font-medium tracking-tight xl:text-5xl'>
+            <p className='text-muted-foreground mb-2'>Since 2023</p>
+            <h2 className={cn(headingClass, 'mb-4')}>
               Then companies started paying for it
             </h2>
             <p className='text-muted-foreground mb-6'>
@@ -377,7 +339,7 @@ export default function DeskPage({ years }: { years: number }) {
               I work mostly with React, Next.js, Vue, Nuxt, TypeScript and
               Tailwind CSS, and with Figma, Storybook and Docker around them.
             </p>
-            <Link href='/#experience' className={linkClass}>
+            <Link href='#experience' className={linkClass}>
               See my work experience
             </Link>
           </>
@@ -427,30 +389,31 @@ export default function DeskPage({ years }: { years: number }) {
             phones(edgePanels)
           )}
 
+        <Experience />
+
         {section(
           'contact',
           'left',
           <>
-            <h2 className='font-display mb-4 text-4xl leading-[1.08] font-medium tracking-tight xl:text-5xl'>
-              Need something built?
-            </h2>
+            <Image
+              src='/avatar.webp'
+              alt='Portrait of Lalvar'
+              width={96}
+              height={96}
+              className='mb-6 size-24 rounded-2xl'
+            />
+            <h2 className={cn(headingClass, 'mb-4')}>Need something built?</h2>
             <p className='text-muted-foreground mb-8 text-lg leading-7'>
               Tell me what it should do and who it is for.
             </p>
-            <a
-              href={`mailto:${EMAIL}`}
-              className={cn(
-                buttonClass,
-                'bg-primary text-primary-foreground hover:bg-[#ff7d4d]'
-              )}
-            >
+            <a href={`mailto:${EMAIL}`} className={primaryButtonClass}>
               {EMAIL}
             </a>
             <p className='mt-6 flex gap-6'>
-              <a href='https://github.com/lLalvar' className={linkClass}>
+              <a href={GITHUB} className={linkClass}>
                 GitHub
               </a>
-              <a href='https://linkedin.com/in/lalvar' className={linkClass}>
+              <a href={LINKEDIN} className={linkClass}>
                 LinkedIn
               </a>
             </p>

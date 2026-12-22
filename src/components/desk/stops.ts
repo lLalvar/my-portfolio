@@ -34,7 +34,7 @@ export const STOPS = {
     target: [4, 92, 0],
     shift: 0.19,
   },
-  early: {
+  projects: {
     kind: 'screen',
     screen: 'top',
     shift: 0.18,

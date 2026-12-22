@@ -53,6 +53,9 @@ export function createRuler(picture: THREE.Texture) {
       const top = y - reach(x, y, 0, -1)
       const bottom = y + reach(x, y, 0, 1) + 1
 
+      // the soft edge of a letter, nothing worth measuring
+      if (right - left < 4 && bottom - top < 4) return
+
       ctx.drawImage(image, 0, 0)
       ctx.fillStyle = 'rgb(255 74 10 / 0.35)'
       ctx.fillRect(0, y, width, 1)

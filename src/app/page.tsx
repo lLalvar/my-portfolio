@@ -1,9 +1,10 @@
+import { getYearsOfExperience } from '@/utils/experience'
 import { mainMetadata } from '@/utils/seo/metadata'
 
-import Main from './_home/Main'
+import Home from './_home/Home'
 
 export const metadata = mainMetadata()
 
-export default function page() {
-  return <Main />
+export default function Page() {
+  return <Home years={getYearsOfExperience()} />
 }
