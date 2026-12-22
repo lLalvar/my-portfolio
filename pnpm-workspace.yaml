@@ -1,0 +1,4 @@
+# pnpm blocks install scripts by default; these build dependencies need theirs
+allowBuilds:
+  sharp: true
+  unrs-resolver: true
