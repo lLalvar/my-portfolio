@@ -91,6 +91,7 @@
 
   body {
     @apply bg-background text-foreground font-sans;
+    overflow-wrap: anywhere;
   }
 
   ::selection {

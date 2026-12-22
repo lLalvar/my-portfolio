@@ -1,8 +1,9 @@
-// Start of professional frontend development experience (see Experience.tsx timeline).
-const CAREER_START_DATE = new Date('2021-01-01')
+// The first job in Experience.tsx started in January 2021.
+const START_YEAR = 2021
 
+/** Full years of work, counting the current month like a CV does. */
 export function getYearsOfExperience(): number {
-  const msPerYear = 1000 * 60 * 60 * 24 * 365.25
-  const years = (Date.now() - CAREER_START_DATE.getTime()) / msPerYear
-  return Math.floor(years)
+  const now = new Date()
+  const months = (now.getFullYear() - START_YEAR) * 12 + now.getMonth() + 1
+  return Math.floor(months / 12)
 }

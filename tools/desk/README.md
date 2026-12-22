@@ -25,4 +25,4 @@ To look at it without baking, give a camera position, the point it looks at, the
 blender -b --factory-startup -P build.py -- $W preview 0,150,130 0,103,-10 75 front
 ```
 
-The light and shadow are baked into `light-*.webp`, so the page needs no lamps. After moving anything, retake `desk.webp`, `desk-phone.webp` and `public/og.jpg` too: they are screenshots of the page, shown while the 3D loads and on phones.
+The light and shadow are baked into `light-*.webp`, so the page needs no lamps. After moving anything, retake `desk.webp`, `desk-phone.webp`, `keyboards.webp` and `public/og.jpg` too: they are screenshots of the page, shown while the 3D loads and on phones.

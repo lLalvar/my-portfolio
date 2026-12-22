@@ -11,7 +11,7 @@ import {
 import * as THREE from 'three'
 
 import { withBakedLight } from './bakedLight'
-import { PANEL_WIDTH } from './panel'
+import { DESK_TEXT } from './panel'
 import { createRuler } from './ruler'
 
 const MODEL = '/desk/desk.glb'
@@ -80,8 +80,15 @@ function dress(
         o.material = new THREE.MeshBasicMaterial({ color: from.color })
         return
       }
-      const material = withBakedLight(from.clone(), light[group])
       const { name } = from
+      if (name === 'diffuser') {
+        // the fill light is on, so nothing shades it
+        o.material = new THREE.MeshBasicMaterial({ color: '#fbf9f5' })
+        return
+      }
+      // a screen that is off should look black, not like a grey sheet
+      const reflection = name === 'glass' ? 0.12 : 1
+      const material = withBakedLight(from.clone(), light[group], reflection)
       if (name in surfaces) {
         material.map = surfaces[name as keyof typeof SURFACES]
         material.color.set('#ffffff')
@@ -125,7 +132,6 @@ function RulerScreen({
   ...screen
 }: ScreenProps & { live: boolean; blank: THREE.Texture }) {
   const invalidate = useThree((s) => s.invalidate)
-  const width = useThree((s) => s.size.width)
   const [measured, setMeasured] = useState<THREE.Texture | null>(null)
   const painter = useRef<ReturnType<typeof createRuler>>(null)
   useEffect(() => () => painter.current?.texture.dispose(), [])
@@ -133,10 +139,11 @@ function RulerScreen({
   if (!live) return <Screen {...screen} />
 
   const measure = (e: ThreeEvent<PointerEvent>) => {
-    // the text panel covers this part of the screen
-    if (!e.uv || e.clientX < PANEL_WIDTH * width) return setMeasured(null)
+    const { target } = e.nativeEvent
+    const onText = target instanceof Element && target.closest(`[${DESK_TEXT}]`)
+    if (!e.uv || onText) return setMeasured(null)
     painter.current ??= createRuler(blank)
-    painter.current.measureAt(e.uv.x, e.uv.y)
+    if (!painter.current.measureAt(e.uv.x, e.uv.y)) return
     setMeasured(painter.current.texture)
     invalidate()
   }

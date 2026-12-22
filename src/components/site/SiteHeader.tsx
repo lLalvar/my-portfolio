@@ -3,7 +3,7 @@ import Link from 'next/link'
 
 import { cn } from '@/lib/utils'
 
-import { linkClass, pageWidthClass } from './styles'
+import { menuLinkClass, pageWidthClass } from './styles'
 
 export default function SiteHeader() {
   return (
@@ -11,7 +11,7 @@ export default function SiteHeader() {
       <div
         className={cn(
           pageWidthClass,
-          'flex h-20 items-center justify-between gap-4'
+          'flex min-h-20 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-4'
         )}
       >
         <Link
@@ -22,14 +22,17 @@ export default function SiteHeader() {
           <Image src='/logo.png' alt='' width={24} height={24} />
           alvar
         </Link>
-        <nav aria-label='Main' className='flex items-center gap-4 sm:gap-6'>
-          <Link href='/#projects' className={linkClass}>
+        <nav
+          aria-label='Main'
+          className='flex flex-wrap items-center gap-x-4 sm:gap-x-6'
+        >
+          <Link href='/#projects' className={menuLinkClass}>
             Projects
           </Link>
-          <Link href='/#experience' className={linkClass}>
+          <Link href='/#experience' className={menuLinkClass}>
             Experience
           </Link>
-          <Link href='/blog' className={linkClass}>
+          <Link href='/blog' className={menuLinkClass}>
             Blog
           </Link>
         </nav>

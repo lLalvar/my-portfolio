@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { type ReactNode, useCallback, useRef, useState } from 'react'
 
 import type { EarlyScreen } from '@/components/desk/Desk'
-import { PANEL_WIDTH } from '@/components/desk/panel'
+import { DESK_TEXT, panelStyle } from '@/components/desk/panel'
 import type { StopId } from '@/components/desk/stops'
 import SiteHeader from '@/components/site/SiteHeader'
 import {
@@ -42,14 +42,13 @@ const EARLY_SCREEN: Record<string, EarlyScreen> = {
 function ProjectText({ project }: { project: FeaturedProject }) {
   return (
     <>
-      <p className='text-muted-foreground mb-2'>{project.date}</p>
       <h2 className={cn(headingClass, 'mb-4')}>{project.title}</h2>
       <p className='mb-4 text-lg leading-7 xl:text-xl xl:leading-8'>
         {project.tagline}
       </p>
       <p className='text-muted-foreground mb-6'>{project.description}</p>
       <p>
-        Built with {project.stack.join(', ')}.{' '}
+        {project.date}, built with {project.stack.join(', ')}.{' '}
         {project.links.map((link) => (
           <a
             key={link.kind}
@@ -112,8 +111,8 @@ export default function Home({ years }: { years: number }) {
   const sections = useRef(new Map<StopId, HTMLElement>())
   const [early, setEarly] = useState<EarlyScreen>('calculator')
   const [ready, setReady] = useState(false)
-  const slidePanel = useCallback((shown: number) => {
-    if (panel.current) panel.current.style.translate = `${(shown - 1) * 100}%`
+  const showPanel = useCallback((shown: number) => {
+    if (panel.current) panel.current.style.opacity = `${shown}`
   }, [])
   const onReady = useCallback(() => setReady(true), [])
 
@@ -168,6 +167,7 @@ export default function Home({ years }: { years: number }) {
         )}
       >
         <div
+          {...{ [DESK_TEXT]: '' }}
           className={cn(
             'max-w-xl text-base leading-7',
             id === 'hero' ? 'lg:w-[36%]' : in3D && 'w-[30%]',
@@ -215,15 +215,15 @@ export default function Home({ years }: { years: number }) {
         >
           <DeskScene
             sections={sections}
-            onPanel={slidePanel}
+            onPanel={showPanel}
             eventSource={root}
             early={early}
             onReady={onReady}
           />
           <div
             ref={panel}
-            style={{ width: `${PANEL_WIDTH * 100}%` }}
-            className='bg-background absolute inset-y-0 left-0 [translate:-100%]'
+            style={panelStyle}
+            className='bg-background absolute inset-0 opacity-0'
           />
         </div>
       )}
@@ -235,13 +235,13 @@ export default function Home({ years }: { years: number }) {
           'hero',
           'left',
           <>
-            <h1 className='font-display mb-6 text-4xl leading-[1.05] font-medium tracking-tight sm:text-5xl xl:text-6xl'>
-              I&apos;m Lalvar, and I build web and mobile apps at this desk
+            <h1 className='font-display mb-6 text-5xl leading-none font-medium tracking-tight sm:text-6xl xl:text-7xl'>
+              I&apos;m Lalvar, a&nbsp;frontend developer
             </h1>
-            <p className='text-muted-foreground mb-8 text-lg leading-7 text-pretty xl:text-xl xl:leading-8'>
-              Frontend developer in Armenia with {years} years of experience. At
-              Shiftr I work on online stores and dashboards. The rest I build
-              because I want to use it.
+            <p className='text-muted-foreground mb-8 text-lg leading-7 text-balance xl:text-xl xl:leading-8'>
+              I have {years} years of experience and live in Armenia. I build
+              online stores and dashboards at Shiftr, and web and mobile apps of
+              my own.
             </p>
             <div className='flex flex-wrap gap-3'>
               <a href='#projects' className={primaryButtonClass}>
@@ -258,7 +258,6 @@ export default function Home({ years }: { years: number }) {
           'projects',
           'left',
           <>
-            <p className='text-muted-foreground mb-2'>2021 to 2022</p>
             <h2 className={cn(headingClass, 'mb-4')}>
               I learned to build by hand
             </h2>
@@ -286,7 +285,7 @@ export default function Home({ years }: { years: number }) {
                           </span>
                         )}
                       </span>
-                      <span className='text-muted-foreground text-base font-normal tabular-nums'>
+                      <span className='text-muted-foreground shrink-0 text-base font-normal tabular-nums'>
                         {project.year}
                       </span>
                     </p>
@@ -326,14 +325,11 @@ export default function Home({ years }: { years: number }) {
           'client',
           'left',
           <>
-            <p className='text-muted-foreground mb-2'>Since 2023</p>
-            <h2 className={cn(headingClass, 'mb-4')}>
-              Then companies started paying for it
-            </h2>
+            <h2 className={cn(headingClass, 'mb-4')}>Then it became my job</h2>
             <p className='text-muted-foreground mb-6'>
-              Online stores, dashboards and admin panels, first at LT Coding and
-              now at Shiftr. Most of it is private, so I can only describe it
-              here.
+              Since 2023: online stores, dashboards and admin panels, first at
+              LT Coding and now at Shiftr. Most of it is private, so I can only
+              describe it here.
             </p>
             <p className='mb-6'>
               I work mostly with React, Next.js, Vue, Nuxt, TypeScript and
@@ -342,7 +338,15 @@ export default function Home({ years }: { years: number }) {
             <Link href='#experience' className={linkClass}>
               See my work experience
             </Link>
-          </>
+          </>,
+          <Image
+            src='/desk/keyboards.webp'
+            alt='A split keyboard, a mouse and a second keyboard on my desk'
+            width={1200}
+            height={900}
+            sizes='(max-width: 1024px) 90vw, 45vw'
+            className='h-auto w-full rounded-xl'
+          />
         )}
 
         {screenRuler &&

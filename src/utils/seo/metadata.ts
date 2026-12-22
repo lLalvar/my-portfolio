@@ -9,7 +9,7 @@ const images = [
     url: '/og.jpg',
     width: 1200,
     height: 630,
-    alt: 'The desk where Lalvar builds web and mobile apps',
+    alt: 'Lalvar, a frontend developer, next to a 3D model of the desk',
   },
 ]
 

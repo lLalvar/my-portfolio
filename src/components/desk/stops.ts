@@ -10,7 +10,7 @@ export type Stop =
       target: [number, number, number]
       /** Moves the picture sideways, as a share of the viewport width. */
       shift: number
-      /** Slides a plain panel in behind the text on the left. */
+      /** Fades a plain wall in behind the text on the left. */
       panel?: boolean
     }
   | {
@@ -37,24 +37,26 @@ export const STOPS = {
   projects: {
     kind: 'screen',
     screen: 'top',
-    shift: 0.18,
-    fill: [0.5, 0.62],
+    shift: 0.205,
+    fill: [0.46, 0.62],
     above: 4,
+    aside: 12,
     panel: true,
   },
   client: {
     kind: 'view',
-    position: [22, 172, 112],
-    target: [1, 82, 5],
-    shift: 0.18,
+    position: [15, 140, 82],
+    target: [2, 77, 11],
+    shift: 0.22,
     panel: true,
   },
   ruler: {
     kind: 'screen',
     screen: 'main',
-    shift: 0.18,
-    fill: [0.54, 0.6],
+    shift: 0.205,
+    fill: [0.5, 0.6],
     above: 16,
+    aside: 14,
     panel: true,
   },
   steadyReps: {

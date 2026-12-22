@@ -10,7 +10,8 @@ const LIGHT_RANGE = 2
  */
 export function withBakedLight(
   material: THREE.MeshStandardMaterial,
-  light: THREE.Texture
+  light: THREE.Texture,
+  reflection = 1
 ) {
   material.lightMap = light
   // three expects irradiance, Blender bakes it divided by pi
@@ -22,10 +23,12 @@ export function withBakedLight(
         .replace('iblIrradiance += getIBLIrradiance( geometryNormal );', '')
         .replace(
           'radiance += iblRadiance;',
-          'radiance += iblRadiance * smoothstep( 0.0, 1.6, lightMapIrradiance.g );'
+          'radiance += iblRadiance * smoothstep( 0.0, 1.6, lightMapIrradiance.g ) * ' +
+            reflection.toFixed(2) +
+            ';'
         )
     )
   }
-  material.customProgramCacheKey = () => 'baked-light'
+  material.customProgramCacheKey = () => `baked-light-${reflection}`
   return material
 }

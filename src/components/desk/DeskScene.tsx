@@ -46,18 +46,34 @@ function CameraRig({
 
     // rest on each stop, travel in the middle of the gap between two
     const gap = to.offset - from.offset
-    const t =
-      gap > 0 ? THREE.MathUtils.smoothstep(-from.offset / gap, 0.25, 0.75) : 0
-    onRest(t < 0.01 ? from.id : t > 0.99 ? to.id : null)
+    const way = gap > 0 ? -from.offset / gap : 0
     const a = poseFor(STOPS[from.id], aspect)
     const b = poseFor(STOPS[to.id], aspect)
+    // leaving the panel, the camera goes first: the next text has no panel
+    // behind it, so the wall has to be there when it comes in
+    const t =
+      b.panel < a.panel
+        ? THREE.MathUtils.smoothstep(way, 0.1, 0.5)
+        : THREE.MathUtils.smoothstep(way, 0.25, 0.75)
+    onRest(t < 0.01 ? from.id : t > 0.99 ? to.id : null)
     const position = a.position.lerp(b.position, t)
     const look = a.target.lerp(b.target, t)
     const side = THREE.MathUtils.lerp(a.shift, b.shift, t)
-    onPanel(THREE.MathUtils.lerp(a.panel, b.panel, t))
+    // the panel is there before its text arrives and stays until it has left
+    const slide =
+      b.panel > a.panel
+        ? THREE.MathUtils.smoothstep(way, 0.1, 0.35)
+        : THREE.MathUtils.smoothstep(way, 0.54, 0.68)
+    onPanel(THREE.MathUtils.lerp(a.panel, b.panel, slide))
 
     // the frame loop sleeps between scrolls, so the first delta can be huge
-    const k = placed.current ? 1 - Math.exp(-7 * Math.min(delta, 0.05)) : 1
+    // the last step lands exactly, or a later redraw would nudge the picture
+    const moving =
+      placed.current &&
+      (camera.position.distanceTo(position) > 0.0005 ||
+        target.current.distanceTo(look) > 0.0005 ||
+        Math.abs(side - shift.current) > 0.0005)
+    const k = moving ? 1 - Math.exp(-7 * Math.min(delta, 0.05)) : 1
     placed.current = true
     camera.position.lerp(position, k)
     target.current.lerp(look, k)
@@ -73,11 +89,7 @@ function CameraRig({
       size.height
     )
 
-    if (
-      camera.position.distanceTo(position) > 0.0005 ||
-      Math.abs(side - shift.current) > 0.0005
-    )
-      invalidate()
+    if (moving) invalidate()
   })
 
   return null
@@ -115,7 +127,7 @@ export default function DeskScene({
   ...contents
 }: {
   sections: RefObject<Map<StopId, HTMLElement>>
-  /** How far the plain panel behind the text has slid in, 0 to 1. */
+  /** How visible the plain wall behind the text is, 0 to 1. */
   onPanel: (shown: number) => void
   eventSource: RefObject<HTMLElement | null>
   early: EarlyScreen

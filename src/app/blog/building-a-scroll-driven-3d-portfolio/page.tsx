@@ -68,13 +68,13 @@ export default function PostPage() {
 
       <main className='mx-auto max-w-3xl px-6 pt-32 pb-16 md:pt-40 md:pb-20'>
         <article>
-          <p className='text-muted-foreground mb-4'>
-            {formatDate(post.date)}, {post.readingTime}
-          </p>
-
-          <h1 className='font-display mb-8 text-3xl leading-[1.1] font-medium tracking-tight md:text-5xl'>
+          <h1 className='font-display mb-4 text-3xl leading-[1.1] font-medium tracking-tight md:text-4xl'>
             {post.title}
           </h1>
+
+          <p className='text-muted-foreground mb-8'>
+            {formatDate(post.date)}, {post.readingTime}
+          </p>
 
           <p className='text-muted-foreground border-border mb-8 border-y py-4 leading-7'>
             Update, December 2026: this is about the previous version of this
