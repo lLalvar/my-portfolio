@@ -9,7 +9,7 @@ import type { EarlyScreen } from '@/components/desk/Desk'
 import Fallback from '@/components/desk/Fallback'
 import { preloadDesk } from '@/components/desk/assets'
 import { DESK_TEXT, panelStyle } from '@/components/desk/panel'
-import type { StopId } from '@/components/desk/stops'
+import type { DeskView, StopId } from '@/components/desk/stops'
 import SiteHeader from '@/components/site/SiteHeader'
 import {
   headingClass,
@@ -25,7 +25,7 @@ import {
   earlyProjects,
   featuredProjects,
 } from '@/content/projects'
-import { useCanRun3D } from '@/hooks/useCanRun3D'
+import { isLightDevice, useCanRun3D } from '@/hooks/useCanRun3D'
 import { useKeepPlace } from '@/hooks/useKeepPlace'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/lib/utils'
@@ -71,6 +71,13 @@ function ProjectText({ project }: { project: FeaturedProject }) {
   )
 }
 
+/** The desk ends softly above the text on phones and tablets. */
+function DeskEdge() {
+  return (
+    <div className='from-background roomy:hidden absolute inset-x-0 bottom-0 h-16 bg-linear-to-t to-transparent' />
+  )
+}
+
 /** The desk without 3D: cropped close on phones, the whole wall when wide. */
 function DeskPicture({ className }: { className?: string }) {
   const common = {
@@ -87,15 +94,15 @@ function DeskPicture({ className }: { className?: string }) {
   })
   const { props: phone } = getImageProps({
     ...common,
-    src: '/desk/desk-phone.webp',
-    width: 1200,
-    height: 1036,
-    sizes: '100vw',
+    src: '/desk/desk-upright.webp',
+    width: 1600,
+    height: 1600,
+    sizes: '150vw',
   })
   return (
-    <picture>
+    <picture className='roomy:h-dvh absolute inset-x-0 top-0 h-(--desk-height) overflow-hidden'>
       <source
-        media='(min-width: 1024px)'
+        media='(min-width: 1024px) and (min-aspect-ratio: 81/100)'
         srcSet={wide.srcSet}
         sizes={wide.sizes}
       />
@@ -103,10 +110,12 @@ function DeskPicture({ className }: { className?: string }) {
         {...phone}
         alt={common.alt}
         className={cn(
-          'h-auto w-full lg:absolute lg:inset-x-0 lg:top-0 lg:h-dvh lg:object-cover',
+          'absolute top-[calc(50%+var(--desk-down))] left-1/2 h-auto w-[calc(1.5*var(--desk-unit))] max-w-none -translate-1/2',
+          'roomy:inset-0 roomy:h-full roomy:w-full roomy:translate-none roomy:object-cover',
           className
         )}
       />
+      <DeskEdge />
     </picture>
   )
 }
@@ -116,18 +125,15 @@ export default function Home({ years }: { years: number }) {
   const panel = useRef<HTMLDivElement>(null)
   const sections = useRef(new Map<StopId, HTMLElement>())
   const [early, setEarly] = useState<EarlyScreen>('dashboard')
-  const [ready, setReady] = useState(false)
+  /** The desk that is drawn and can be shown. */
+  const [shown, setShown] = useState<string | null>(null)
+  const [restarts, setRestarts] = useState(0)
   const [failed, setFailed] = useState(false)
   const [withIntro, setWithIntro] = useState(false)
   const [roomShown, setRoomShown] = useState(() => !deskWasShown)
   const emptyRoom = useRef<HTMLDivElement>(null)
   const showPanel = useCallback((shown: number) => {
     if (panel.current) panel.current.style.opacity = `${shown}`
-  }, [])
-  const onReady = useCallback((intro: boolean) => {
-    deskWasShown = true
-    setWithIntro(intro)
-    setReady(true)
   }, [])
   /** Only while the empty room is still what the visitor looks at. */
   const canPlayIntro = useCallback(() => {
@@ -137,14 +143,40 @@ export default function Home({ years }: { years: number }) {
     return display !== 'none' && opacity === '1'
   }, [])
 
-  // phones and narrow windows get still pictures instead of the 3D desk
+  // other windows and slow phones get still pictures instead of the 3D desk
   const wide = useMediaQuery('(min-width: 1024px) and (min-aspect-ratio: 5/4)')
   const canRun3D = useCanRun3D()
-  const in3D = wide && canRun3D === true && !failed
-  const main = useKeepPlace(in3D)
+  const upright = useMediaQuery(
+    '(max-aspect-ratio: 4/5) and (min-height: 500px)'
+  )
+  const touch = useMediaQuery('(pointer: coarse)')
+  const light = (upright || touch) && isLightDevice()
+  const possible = canRun3D === true && !failed && !light
+  let view: DeskView | null = null
+  if (possible && wide) view = 'wide'
+  if (possible && upright) view = 'tall'
+
+  const desk = `${view} ${restarts}`
+  const ready = view !== null && shown === desk
+  // a phone may still turn out to be too slow, so its pictures stay until then
+  const beside = view === 'wide'
+  const above = view === 'tall' && ready
+  const in3D = beside || above
+
+  const main = useKeepPlace(in3D ? view : null)
   useEffect(() => {
-    if (in3D) preloadDesk()
-  }, [in3D])
+    if (view) preloadDesk(view)
+  }, [view])
+  const onReady = useCallback(
+    (intro: boolean) => {
+      deskWasShown = true
+      setWithIntro(intro)
+      setShown(desk)
+    },
+    [desk]
+  )
+  const onFailed = useCallback(() => setFailed(true), [])
+  const onLost = useCallback(() => setRestarts((n) => n + 1), [])
 
   const section = (
     id: StopId,
@@ -162,13 +194,17 @@ export default function Home({ years }: { years: number }) {
       }}
       className={cn(
         'relative',
-        in3D
+        beside
           ? id === 'contact'
             ? 'h-dvh'
             : 'h-[150vh]'
           : id === 'hero'
-            ? 'pt-20 lg:pt-0'
-            : 'py-16 lg:py-24'
+            ? 'roomy:pt-0 pt-(--desk-height)'
+            : above
+              ? id === 'contact'
+                ? 'min-h-lvh pt-[calc(var(--desk-height)-var(--desk-header)+2rem)] pb-6'
+                : 'min-h-[48svh] scroll-mt-[calc(var(--desk-height)-var(--desk-header))] py-12'
+              : 'py-16 lg:py-24'
       )}
     >
       {id === 'hero' && (
@@ -176,16 +212,16 @@ export default function Home({ years }: { years: number }) {
           <DeskPicture
             className={cn(
               'transition-opacity duration-500',
-              in3D && ready && 'opacity-0',
+              ready && 'opacity-0',
               // the desk is not there yet when the dots build it
-              in3D && withIntro && 'invisible'
+              ready && withIntro && 'invisible'
             )}
           />
-          {roomShown && canRun3D !== false && !failed && (
+          {roomShown && canRun3D !== false && !failed && !light && (
             <div
               aria-hidden
               className={cn(
-                'transition-opacity duration-500',
+                'roomy:h-dvh absolute inset-x-0 top-0 h-(--desk-height) transition-opacity duration-500',
                 ready && 'opacity-0'
               )}
               // faded out, by the 3D desk or because that took too long
@@ -198,6 +234,7 @@ export default function Home({ years }: { years: number }) {
                   <i />
                   <i />
                 </div>
+                <DeskEdge />
               </div>
             </div>
           )}
@@ -206,19 +243,19 @@ export default function Home({ years }: { years: number }) {
       <div
         className={cn(
           pageWidthClass,
-          in3D
+          beside
             ? 'sticky top-0 flex h-dvh items-center'
             : id === 'hero'
-              ? 'relative py-10 lg:flex lg:h-dvh lg:items-center lg:py-0'
-              : 'grid items-center gap-10 lg:grid-cols-2 lg:gap-16',
-          in3D && side === 'right' && 'justify-end'
+              ? 'roomy:flex roomy:h-dvh roomy:items-center roomy:py-0 relative pt-6 pb-10'
+              : !above && 'grid items-center gap-10 lg:grid-cols-2 lg:gap-16',
+          beside && side === 'right' && 'justify-end'
         )}
       >
         <div
           {...{ [DESK_TEXT]: '' }}
           className={cn(
             'max-w-xl text-base leading-7',
-            id === 'hero' ? 'lg:w-[36%]' : in3D && 'w-[30%]',
+            id === 'hero' ? 'roomy:w-[36%]' : beside && 'w-[30%]',
             !in3D && side === 'right' && 'lg:order-2'
           )}
         >
@@ -253,31 +290,45 @@ export default function Home({ years }: { years: number }) {
       ref={root}
       className='bg-background text-foreground relative font-sans'
     >
-      {in3D && (
+      {view && (
         <div
+          key={desk}
           aria-hidden
           className={cn(
-            'fixed inset-0',
+            view === 'wide'
+              ? 'fixed inset-0'
+              : 'pointer-events-none sticky -top-(--desk-header) z-10 -mb-(--desk-height) h-(--desk-height)',
             // the dots in front of it fade away and show the ones in 3D
             !withIntro && 'transition-opacity duration-500',
             ready ? 'opacity-100' : 'opacity-0'
           )}
         >
-          <Fallback onError={() => setFailed(true)}>
+          <Fallback onError={onFailed}>
             <DeskScene
+              view={view}
               sections={sections}
               onPanel={showPanel}
               eventSource={root}
               early={early}
               canPlayIntro={canPlayIntro}
               onReady={onReady}
+              onTooSlow={onFailed}
+              onLost={onLost}
             />
           </Fallback>
-          <div
-            ref={panel}
-            style={panelStyle}
-            className='bg-background absolute inset-0 opacity-0'
-          />
+          {view === 'wide' ? (
+            <div
+              ref={panel}
+              style={panelStyle}
+              className='bg-background absolute inset-0 opacity-0'
+            />
+          ) : (
+            <>
+              <DeskEdge />
+              {/* the text fades before it goes under the desk */}
+              <div className='from-background absolute inset-x-0 top-full h-8 bg-linear-to-b to-transparent' />
+            </>
+          )}
         </div>
       )}
 
@@ -293,7 +344,7 @@ export default function Home({ years }: { years: number }) {
               <span className='whitespace-nowrap'>a full-stack</span> developer
             </h1>
             {/* in squarer windows the desk comes closer to the text */}
-            <p className='text-muted-foreground mb-8 text-lg leading-7 text-balance xl:text-xl xl:leading-8 lg:[@media(max-aspect-ratio:3/2)]:max-w-[28vw]'>
+            <p className='text-muted-foreground roomy:[@media(max-aspect-ratio:3/2)]:max-w-[28vw] mb-8 text-lg leading-7 text-balance xl:text-xl xl:leading-8'>
               I have {years} years of experience, most of it in frontend with
               React and Next.js. I also build backends with NestJS, Laravel and
               Express. I make online stores and dashboards at Shiftr, and web
@@ -460,7 +511,7 @@ export default function Home({ years }: { years: number }) {
             'left',
             <>
               <ProjectText project={screenRuler} />
-              {in3D && (
+              {beside && (
                 <p className='text-muted-foreground mt-6 hidden pointer-fine:block'>
                   Point at the monitor to try it.
                 </p>
@@ -512,7 +563,7 @@ export default function Home({ years }: { years: number }) {
                 alt='Portrait of Lalvar Mnatsakanyan'
                 width={96}
                 height={96}
-                className='size-24 rounded-2xl'
+                className={cn('size-24 rounded-2xl', above && 'size-16')}
               />
               <p className='leading-7'>
                 <span className='block text-lg font-medium'>
@@ -523,13 +574,24 @@ export default function Home({ years }: { years: number }) {
                 </span>
               </p>
             </div>
-            <h2 className={cn(headingClass, 'mb-4')}>Need something built?</h2>
+            <h2
+              className={cn(
+                headingClass,
+                'mb-4',
+                above && 'text-3xl max-[379px]:text-2xl'
+              )}
+            >
+              Need something built?
+            </h2>
             <p className='text-muted-foreground mb-8 text-lg leading-7'>
               Tell me what it should do and who it is for.
             </p>
             <a
               href={`mailto:${EMAIL}`}
-              className={cn(primaryButtonClass, 'lg:whitespace-nowrap')}
+              className={cn(
+                primaryButtonClass,
+                'max-[339px]:text-sm lg:whitespace-nowrap'
+              )}
             >
               {EMAIL}
             </a>

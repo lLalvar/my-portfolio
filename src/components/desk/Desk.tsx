@@ -16,6 +16,7 @@ import { type Intro, createIntro } from './intro'
 import { DESK_TEXT } from './panel'
 import { SKIRTING, placeDots as placeAllDots } from './placeDots'
 import { createRuler } from './ruler'
+import type { DeskView } from './stops'
 import { type Textures, useDeskFiles } from './useDeskFiles'
 import { useWarmUp } from './useWarmUp'
 
@@ -173,12 +174,15 @@ function RulerScreen({
 
 /** The desk from tools/desk, with a project on every screen. */
 export default function Desk({
+  view,
   early,
   aiLive,
   rulerLive,
   canPlayIntro,
   onReady,
+  onTooSlow,
 }: {
+  view: DeskView
   early: EarlyScreen
   /** Plays the animations about AI on the three monitors. */
   aiLive: boolean
@@ -186,9 +190,10 @@ export default function Desk({
   rulerLive: boolean
   canPlayIntro: () => boolean
   onReady: (withIntro: boolean) => void
+  onTooSlow: () => void
 }) {
-  const { scene, textures } = useDeskFiles()
-  const [intro] = useState(createIntro)
+  const { scene, textures } = useDeskFiles(view)
+  const [intro] = useState(() => createIntro(view))
   const model = useMemo(
     () => dress(scene, textures, intro),
     [scene, textures, intro]
@@ -196,20 +201,25 @@ export default function Desk({
   const placeDots = useMemo(() => {
     let placed: ReturnType<typeof placeAllDots> | undefined
     return () =>
-      (placed ??= placeAllDots(scene, {
-        mat: textures.mat,
-        screen_main: textures.ruler,
-        screen_top: textures.dashboard,
-        screen_side: textures.steadyReps,
-        screen_tablet: textures.edgePanels,
-      }))
-  }, [scene, textures])
+      (placed ??= placeAllDots(
+        scene,
+        {
+          mat: textures.mat,
+          screen_main: textures.ruler,
+          screen_top: textures.dashboard,
+          screen_side: textures.steadyReps,
+          screen_tablet: textures.edgePanels,
+        },
+        view
+      ))
+  }, [scene, textures, view])
   const warm = useWarmUp({
     textures,
     intro,
     placeDots,
     canPlayIntro,
     onReady,
+    onTooSlow,
   })
   useFrame(({ camera, gl, invalidate }, delta) => {
     if (!(camera instanceof THREE.PerspectiveCamera)) return
@@ -252,6 +262,7 @@ export default function Desk({
         map={textures.edgePanels}
       />
       <AiScreens
+        view={view}
         model={scene}
         placeDots={placeDots}
         steadyReps={textures.steadyReps}

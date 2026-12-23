@@ -6,11 +6,14 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 
 import type { PlacedDots } from '../placeDots'
+import type { DeskView } from '../stops'
 import { createCode } from './code'
 import { createDots } from './dots'
 import { createLayout } from './layout'
 
 const FADE = 0.7
+/** Size of the painted screens. They are only finger-wide on a phone. */
+const SCALE = { wide: 1, tall: 0.5 }
 
 type Screen = {
   name: string
@@ -24,11 +27,13 @@ type Screen = {
  * AI. Outside of it they are invisible and nothing is drawn.
  */
 export default function AiScreens({
+  view,
   model,
   placeDots,
   steadyReps,
   live,
 }: {
+  view: DeskView
   model: THREE.Object3D
   placeDots: () => Promise<PlacedDots>
   steadyReps: THREE.Texture<ImageBitmap>
@@ -51,8 +56,8 @@ export default function AiScreens({
           name: 'screen_main',
           ...(await createDots(model, await placeDots(), gl)),
         },
-        { name: 'screen_top', ...createCode() },
-        { name: 'screen_side', ...createLayout(steadyReps) },
+        { name: 'screen_top', ...createCode(SCALE[view]) },
+        { name: 'screen_side', ...createLayout(steadyReps, SCALE[view]) },
       ]
       if (stopped) made.forEach((s) => s.dispose())
       else setScreens(made)
@@ -62,7 +67,7 @@ export default function AiScreens({
       stopped = true
       made.forEach((s) => s.dispose())
     }
-  }, [model, placeDots, steadyReps, gl])
+  }, [view, model, placeDots, steadyReps, gl])
   useEffect(() => invalidate(), [live, screens, invalidate])
 
   useFrame((_, delta) => {

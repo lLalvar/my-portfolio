@@ -1,6 +1,9 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
+/* The first screen fills the window: not on phones or upright tablets. */
+@custom-variant roomy (@media (min-width: 1024px) and (min-aspect-ratio: 81/100));
+
 /* Daylight. The page colour is the wall behind the desk. */
 :root {
   color-scheme: light;
@@ -128,6 +131,26 @@
 }
 
 /*
+ * The desk at the top of phones and upright tablets. The menu lies over the
+ * first part. A unit is as wide as the 3D view at the same size, so pictures
+ * and 3D show the desk in the same place (DESK_HEADER, DESK_DOWN and zoomFor in stops.ts).
+ */
+:root {
+  --desk-header: 5rem;
+  --desk-down: 1.5rem;
+  --desk-height: calc(var(--desk-header) + 75vw);
+  --desk-unit: min(100vw, 1.2 * var(--desk-height));
+  --dot-unit: 1vh;
+}
+
+@media (max-aspect-ratio: 4/5) and (min-height: 500px) {
+  :root {
+    --desk-height: 52svh;
+    --dot-unit: calc(var(--desk-unit) / 100);
+  }
+}
+
+/*
  * Where the 3D desk can run, the page opens with the room without the desk, so
  * dots can build it. If that takes too long the picture of the desk comes out,
  * without any script.
@@ -147,6 +170,29 @@
     background: var(--background) url('/desk/wall.webp') 69% 0 / auto 100%
       no-repeat;
     animation: empty-room 0.5s 3s forwards;
+  }
+}
+
+@media (max-aspect-ratio: 4/5) and (min-height: 500px) and (prefers-reduced-motion: no-preference) {
+  .empty-room {
+    display: block;
+    position: absolute;
+    inset: 0;
+    background: var(--background) url('/desk/wall-upright.webp') 50%
+      calc(50% + var(--desk-down)) / calc(1.5 * var(--desk-unit)) auto no-repeat;
+    animation: empty-room 0.5s 4s forwards;
+  }
+
+  .empty-room .waiting-dots {
+    mask:
+      linear-gradient(transparent 22%, #000 32%),
+      linear-gradient(to top, transparent 4%, #000 24%),
+      radial-gradient(
+        75% 60% at 50% 60%,
+        rgb(0 0 0 / 0.85) 35%,
+        rgb(0 0 0 / 0.15)
+      );
+    mask-composite: intersect;
   }
 }
 
@@ -172,49 +218,52 @@
 
 .waiting-dots i {
   position: absolute;
-  inset: -8vh;
-  background: url('/desk/dots.svg') 0 0 / 40vh;
+  inset: calc(-8 * var(--dot-unit));
+  background: url('/desk/dots.svg') 0 0 / calc(40 * var(--dot-unit));
   animation: waiting-dots 2.6s ease-in-out infinite alternate;
 }
 
 .waiting-dots i:nth-child(2) {
-  background-size: 47vh;
-  background-position: 13vh 21vh;
+  background-size: calc(47 * var(--dot-unit));
+  background-position: calc(13 * var(--dot-unit)) calc(21 * var(--dot-unit));
   animation-name: waiting-dots-2;
   animation-duration: 3.1s;
 }
 
 .waiting-dots i:nth-child(3) {
-  background-size: 34vh;
-  background-position: 29vh 7vh;
+  background-size: calc(34 * var(--dot-unit));
+  background-position: calc(29 * var(--dot-unit)) calc(7 * var(--dot-unit));
   animation-name: waiting-dots-3;
   animation-duration: 2.2s;
 }
 
 @keyframes waiting-dots {
   from {
-    transform: translate(-3vh, 2vh);
+    transform: translate(calc(-3 * var(--dot-unit)), calc(2 * var(--dot-unit)));
   }
   to {
-    transform: translate(3vh, -2vh);
+    transform: translate(calc(3 * var(--dot-unit)), calc(-2 * var(--dot-unit)));
   }
 }
 
 @keyframes waiting-dots-2 {
   from {
-    transform: translate(2vh, 3vh);
+    transform: translate(calc(2 * var(--dot-unit)), calc(3 * var(--dot-unit)));
   }
   to {
-    transform: translate(-3vh, -1vh);
+    transform: translate(
+      calc(-3 * var(--dot-unit)),
+      calc(-1 * var(--dot-unit))
+    );
   }
 }
 
 @keyframes waiting-dots-3 {
   from {
-    transform: translate(1vh, -4vh);
+    transform: translate(calc(1 * var(--dot-unit)), calc(-4 * var(--dot-unit)));
   }
   to {
-    transform: translate(-1vh, 3vh);
+    transform: translate(calc(-1 * var(--dot-unit)), calc(3 * var(--dot-unit)));
   }
 }
 

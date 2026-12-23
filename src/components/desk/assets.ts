@@ -1,9 +1,11 @@
+import type { DeskView } from './stops'
+
 // Written this way the files get an address with their fingerprint in it, so
 // browsers keep them for good and still notice a new version.
 export const MODEL = new URL('../../../public/desk/desk.glb', import.meta.url)
   .href
 
-export const TEXTURES = {
+const TEXTURES = {
   lightDesk: new URL('../../../public/desk/light-desk.webp', import.meta.url)
     .href,
   lightRoom: new URL('../../../public/desk/light-room.webp', import.meta.url)
@@ -42,6 +44,27 @@ export const TEXTURES = {
   ).href,
 }
 
+/** A phone shows the desk much smaller, and has less memory. */
+const SMALL_TEXTURES: typeof TEXTURES = {
+  ...TEXTURES,
+  lightDesk: new URL(
+    '../../../public/desk/light-desk-small.webp',
+    import.meta.url
+  ).href,
+  lightRoom: new URL(
+    '../../../public/desk/light-room-small.webp',
+    import.meta.url
+  ).href,
+  mat: new URL('../../../public/desk/mat-small.webp', import.meta.url).href,
+  parquet: new URL('../../../public/desk/parquet-small.webp', import.meta.url)
+    .href,
+}
+
+export const texturesFor = (view: DeskView) =>
+  view === 'tall' ? SMALL_TEXTURES : TEXTURES
+
+export type TextureName = keyof typeof TEXTURES
+
 const downloads = new Map<string, Promise<Blob>>()
 
 /** Every file is asked for once, however often this is called. */
@@ -57,8 +80,8 @@ export function download(url: string) {
 }
 
 /** Starts the downloads before the code that draws the desk has arrived. */
-export function preloadDesk() {
+export function preloadDesk(view: DeskView) {
   // a failure is dealt with where the file is used
-  for (const url of [MODEL, ...Object.values(TEXTURES)])
+  for (const url of [MODEL, ...Object.values(texturesFor(view))])
     download(url).catch(() => {})
 }

@@ -2,6 +2,21 @@
 
 import { useEffect, useState } from 'react'
 
+/** Phones and tablets with little memory or a costly connection. */
+export function isLightDevice() {
+  if ('deviceMemory' in navigator && Number(navigator.deviceMemory) < 4)
+    return true
+  if (!('connection' in navigator)) return false
+  const { connection } = navigator
+  if (typeof connection !== 'object' || connection === null) return false
+  return (
+    ('saveData' in connection && connection.saveData === true) ||
+    // a fast phone far from the server is called 3g too
+    ('effectiveType' in connection &&
+      /2g/.test(String(connection.effectiveType)))
+  )
+}
+
 /**
  * Mounts the WebGL scene only when it can actually run well: waits for the
  * browser to go idle (so it never competes with the initial page load), then

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 
-import { BLACK, DESK_DOTS, type PlacedDots, deskMeshes } from '../placeDots'
+import { BLACK, type PlacedDots, deskMeshes } from '../placeDots'
 
 /** Same shape as the main monitor. */
 const SIZE = [1280, 536] as const
@@ -109,7 +109,8 @@ export async function createDots(
   gl: THREE.WebGLRenderer
 ) {
   const { random } = Math
-  const count = DESK_DOTS + FLOOR_DOTS
+  const deskDots = placed.delay.length
+  const count = deskDots + FLOOR_DOTS
   const wave = new Float32Array(count * 3)
   for (let n = 0; n < count; n++) {
     wave[n * 3] = (random() - 0.5) * 9
@@ -127,7 +128,7 @@ export async function createDots(
   geometry.setAttribute('aFacing', withFloor(placed.facing, 3))
   geometry.setAttribute('aColor', withFloor(placed.color, 3))
   geometry.setAttribute('aDelay', withFloor(placed.delay, 1))
-  geometry.setAttribute('aFloor', withFloor(new Float32Array(DESK_DOTS), 1, 1))
+  geometry.setAttribute('aFloor', withFloor(new Float32Array(deskDots), 1, 1))
   const uniforms = {
     uTime: { value: 0 },
     uForm: { value: 0 },

@@ -5,6 +5,7 @@ import type * as THREE from 'three'
 
 import type { Intro } from './intro'
 import type { PlacedDots } from './placeDots'
+import { isTooSlow } from './quality'
 
 const nextFrame = () => new Promise(requestAnimationFrame)
 
@@ -19,6 +20,7 @@ export function useWarmUp({
   placeDots,
   canPlayIntro,
   onReady,
+  onTooSlow,
 }: {
   textures: Record<string, THREE.Texture>
   intro: Intro
@@ -26,6 +28,8 @@ export function useWarmUp({
   /** False once the visitor has seen the desk or scrolled on. */
   canPlayIntro: () => boolean
   onReady: (withIntro: boolean) => void
+  /** The device would not show it smoothly. Nobody has seen it yet. */
+  onTooSlow: () => void
 }) {
   const [warm, setWarm] = useState(false)
   const get = useThree((s) => s.get)
@@ -52,6 +56,7 @@ export function useWarmUp({
         await nextFrame()
       }
       if (stopped) return
+      if (isTooSlow(gl, scene, camera)) return onTooSlow()
       onReady(withIntro)
       intro.play()
       invalidate()
@@ -61,7 +66,7 @@ export function useWarmUp({
       stopped = true
       intro.finish()
     }
-  }, [get, textures, intro, placeDots, canPlayIntro, onReady])
+  }, [get, textures, intro, placeDots, canPlayIntro, onReady, onTooSlow])
 
   return warm
 }

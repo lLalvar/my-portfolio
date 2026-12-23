@@ -52,8 +52,8 @@ const lines = source.lines.map((line) => {
 const letters = lines.reduce((sum, line) => sum + line.length, 0)
 
 /** The script that built the speakers on this desk, being written. */
-export function createCode() {
-  const { ctx, texture } = createCanvas(WIDTH, HEIGHT)
+export function createCode(scale: number) {
+  const { ctx, texture } = createCanvas(WIDTH, HEIGHT, scale)
   const [family = ''] = getComputedStyle(document.documentElement)
     .getPropertyValue('--font-geist-mono')
     .split(',')

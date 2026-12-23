@@ -2,6 +2,12 @@ import * as THREE from 'three'
 
 import { CM, type ScreenId, screenBox } from './layout'
 
+/**
+ * Beside the text in wide windows. On phones and upright tablets it stays at
+ * the top while the text scrolls below.
+ */
+export type DeskView = 'wide' | 'tall'
+
 /** Where the camera rests while a section of the page is being read. */
 export type Stop =
   | {
@@ -27,7 +33,7 @@ export type Stop =
 
 export const FOV = 30
 
-export const STOPS = {
+const WIDE_STOPS = {
   hero: {
     kind: 'view',
     position: [-120, 158, 318],
@@ -88,7 +94,86 @@ export const STOPS = {
   },
 } satisfies Record<string, Stop>
 
-export type StopId = keyof typeof STOPS
+export type StopId = keyof typeof WIDE_STOPS
+
+const TALL_STOPS: Record<StopId, Stop> = {
+  hero: {
+    kind: 'view',
+    position: [-115, 158, 338],
+    target: [3, 95, 0],
+    shift: 0,
+  },
+  projects: {
+    kind: 'screen',
+    screen: 'top',
+    shift: 0,
+    fill: [0.76, 0.56],
+    above: 4,
+    aside: 12,
+  },
+  client: {
+    kind: 'view',
+    position: [14, 160, 112],
+    target: [4, 76, 14],
+    shift: 0,
+  },
+  ai: {
+    kind: 'view',
+    position: [54, 154, 262],
+    target: [4, 115, 0],
+    shift: 0,
+  },
+  ruler: {
+    kind: 'screen',
+    screen: 'main',
+    shift: 0,
+    fill: [0.84, 0.58],
+    above: 12,
+    aside: 12,
+  },
+  steadyReps: {
+    kind: 'screen',
+    screen: 'side',
+    shift: 0,
+    fill: [0.6, 0.6],
+    above: 6,
+    aside: -8,
+  },
+  edgePanels: {
+    kind: 'screen',
+    screen: 'tablet',
+    shift: 0,
+    fill: [0.6, 0.58],
+  },
+  contact: {
+    kind: 'view',
+    position: [100, 154, 345],
+    target: [3, 101, 0],
+    shift: 0,
+  },
+}
+
+export const STOPS: Record<DeskView, Record<StopId, Stop>> = {
+  wide: WIDE_STOPS,
+  tall: TALL_STOPS,
+}
+
+/**
+ * Height of the page's menu over the upright view, in pixels. In step with
+ * --desk-header in globals.css, like the one below with --desk-down.
+ */
+export const DESK_HEADER = 80
+
+/** How far below the middle of the upright view the camera looks, in pixels. */
+export const DESK_DOWN = 24
+
+/**
+ * Makes the upright view as wide as the window, or a bit less when that would
+ * leave no room for the desk's legs. In step with --desk-unit in globals.css,
+ * so the picture of the desk is exactly as large.
+ */
+export const zoomFor = (view: DeskView, aspect: number) =>
+  view === 'tall' ? Math.min(aspect, 1.2) : 1
 
 export type Pose = {
   position: THREE.Vector3
@@ -98,7 +183,7 @@ export type Pose = {
 }
 
 /** Camera pose in scene units. Screens are framed to fit any viewport shape. */
-export function poseFor(stop: Stop, aspect: number): Pose {
+export function poseFor(stop: Stop, aspect: number, zoom: number): Pose {
   if (stop.kind === 'view') {
     return {
       position: new THREE.Vector3(...stop.position).multiplyScalar(CM),
@@ -108,7 +193,7 @@ export function poseFor(stop: Stop, aspect: number): Pose {
     }
   }
   const { center, normal, width, height } = screenBox(stop.screen)
-  const view = 2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2))
+  const view = (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2))) / zoom
   const [across, down] = stop.fill
   const distance = Math.max(
     height / (down * view),

@@ -69,9 +69,12 @@ const ramp = (time: number, start: number, length: number) =>
   THREE.MathUtils.smoothstep(time, start, start + length)
 
 /** A page of Steady Reps going from outlines to the finished screen. */
-export function createLayout(picture: THREE.Texture<ImageBitmap>) {
+export function createLayout(
+  picture: THREE.Texture<ImageBitmap>,
+  scale: number
+) {
   const { image } = picture
-  const { ctx, texture } = createCanvas(WIDTH * SCALE, HEIGHT * SCALE)
+  const { ctx, texture } = createCanvas(WIDTH * SCALE, HEIGHT * SCALE, scale)
   ctx.scale(SCALE, SCALE)
   let drawn = ''
 

@@ -20,7 +20,15 @@ OUT = ROOT / "public" / "desk"
 LIGHT_RANGE = 2.0
 
 
-def light(name, size, quality, plain=False):
+def save(img, name, quality, small):
+    """Saves a picture, and a smaller one that phones load."""
+    img.save(OUT / f"{name}.webp", quality=quality, method=6)
+    if small:
+        img = img.resize((small, small * img.height // img.width), Image.LANCZOS)
+        img.save(OUT / f"{name}-small.webp", quality=quality, method=6)
+
+
+def light(name, size, quality, plain=False, small=None):
     v = np.clip(np.load(WORK / f"light-{name}.npy").astype(np.float32) / LIGHT_RANGE, 0, 1)
     v = np.where(v <= 0.0031308, v * 12.92, 1.055 * v ** (1 / 2.4) - 0.055)
     # a little noise hides the steps between the 256 shades on a plain wall
@@ -29,16 +37,16 @@ def light(name, size, quality, plain=False):
     img = Image.fromarray(np.uint8(np.clip(v, 0, 255)))
     if img.width != size:
         img = img.resize((size, size), Image.LANCZOS)
-    img.save(OUT / f"light-{name}.webp", quality=quality, method=6)
+    save(img, f"light-{name}", quality, small)
 
 
-light("desk", 4096, 74)
-light("room", 2048, 97, plain=True)
+light("desk", 4096, 74, small=2048)
+light("room", 2048, 97, plain=True, small=1024)
 light("room-empty", 1024, 97, plain=True)
-for name, quality in (("mat", 86), ("pad", 82), ("vent", 80), ("parquet", 74)):
+for name, quality, small in (("mat", 86, 1400), ("pad", 82, None), ("vent", 80, None), ("parquet", 74, 1024)):
     img = Image.open(WORK / "tex" / f"{name}.png")
     img.thumbnail((2048, 2048) if name == "parquet" else img.size, Image.LANCZOS)
-    img.save(OUT / f"{name}.webp", quality=quality, method=6)
+    save(img, name, quality, small)
 subprocess.run(
     ["pnpm", "dlx", "@gltf-transform/cli@4.5.1", "meshopt", WORK / "desk.glb",
      OUT / "desk.glb", "--quantize-texcoord", "16", "--quantize-position", "15"],

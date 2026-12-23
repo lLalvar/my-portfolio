@@ -1,13 +1,21 @@
 import * as THREE from 'three'
 
 import type { PlacedDots } from './placeDots'
+import type { DeskView } from './stops'
 
 /** Seconds: the dots fly in, then they grow together into the solid desk. */
 const FLY = 1.5
 const SOLID = [0.95, 2.35] as const
 const END = 2.4
 
-const vertexShader = /* glsl */ `
+/** No dots over the text and the menu. */
+const CLEAR = {
+  wide: `smoothstep(-0.28, -0.08, screen.x) *
+      (1.0 - smoothstep(0.68, 0.8, screen.y))`,
+  tall: '1.0 - smoothstep(0.42, 0.54, screen.y)',
+}
+
+const vertexShader = (view: DeskView) => /* glsl */ `
   uniform float uTime;
   uniform float uForm;
   uniform float uShown;
@@ -43,10 +51,8 @@ const vertexShader = /* glsl */ `
     float front = smoothstep(0.0, 0.3, dot(facing, normalize(-view.xyz)));
     // it goes when the surface under it is there
     float wanted = 1.0 - smoothstep(0.35, 0.85, uShown);
-    // no dots over the text on the left and the menu at the top
     vec2 screen = gl_Position.xy / gl_Position.w;
-    float clear = smoothstep(-0.28, -0.08, screen.x) *
-      (1.0 - smoothstep(0.68, 0.8, screen.y));
+    float clear = ${CLEAR[view]};
     float shown = mix(0.7 * clear, front, smoothstep(0.8, 1.0, form));
     vColor = vec4(aColor, wanted * shown);
     gl_PointSize = max(uPixels * (mix(0.0045, 0.0065, form) + 0.004 * uShown) / -view.z, 1.5);
@@ -121,7 +127,7 @@ function growing<T extends THREE.Material>(
 }
 
 /** Dots fly in and build the desk, once, when the page opens. */
-export function createIntro() {
+export function createIntro(view: DeskView) {
   const uniforms = {
     uTime: { value: 0 },
     uForm: { value: 0 },
@@ -129,7 +135,7 @@ export function createIntro() {
     uPixels: { value: 1 },
   }
   const material = new THREE.ShaderMaterial({
-    vertexShader,
+    vertexShader: vertexShader(view),
     fragmentShader,
     uniforms,
     transparent: true,
@@ -191,7 +197,7 @@ export function createIntro() {
     advance(seconds: number, camera: THREE.PerspectiveCamera, height: number) {
       if (state !== 'playing') return false
       time += seconds
-      const half = THREE.MathUtils.degToRad(camera.fov / 2)
+      const half = THREE.MathUtils.degToRad(camera.getEffectiveFOV() / 2)
       uniforms.uPixels.value = height / (2 * Math.tan(half))
       if (time < END) show()
       else finish()

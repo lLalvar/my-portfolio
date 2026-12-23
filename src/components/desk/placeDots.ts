@@ -2,8 +2,10 @@ import * as THREE from 'three'
 import { MeshSurfaceSampler } from 'three/addons/math/MeshSurfaceSampler.js'
 
 import { createCanvas } from './ai/canvas'
+import type { DeskView } from './stops'
 
-export const DESK_DOTS = 60000
+/** The desk is much smaller on a phone, more dots would only cost time. */
+const DOTS = { wide: 60000, tall: 26000 }
 
 /** Milliseconds of work at a time, so scrolling stays smooth. */
 const SLICE = 6
@@ -84,7 +86,11 @@ function createPauses() {
 }
 
 /** Spreads dots over the desk, each with the colour of what it is on. */
-export async function placeDots(model: THREE.Object3D, pictures: DotPictures) {
+export async function placeDots(
+  model: THREE.Object3D,
+  pictures: DotPictures,
+  view: DeskView
+) {
   const { random } = Math
   const pause = createPauses()
   model.updateWorldMatrix(true, true)
@@ -112,7 +118,7 @@ export async function placeDots(model: THREE.Object3D, pictures: DotPictures) {
   }
   const total = parts.reduce((sum, part) => sum + part.share, 0)
 
-  const count = DESK_DOTS
+  const count = DOTS[view]
   const target = new Float32Array(count * 3)
   const facing = new Float32Array(count * 3)
   const color = new Float32Array(count * 3)
@@ -126,7 +132,7 @@ export async function placeDots(model: THREE.Object3D, pictures: DotPictures) {
   let share = 0
   for (const { mesh, sampler, look, share: own } of parts) {
     share += own
-    for (const end = Math.round((share / total) * DESK_DOTS); i < end; i++) {
+    for (const end = Math.round((share / total) * count); i < end; i++) {
       sampler.sample(at, normal, undefined, uv)
       at.applyMatrix4(mesh.matrixWorld).toArray(target, i * 3)
       normal.transformDirection(mesh.matrixWorld).toArray(facing, i * 3)

@@ -31,6 +31,10 @@ There is no public 3D model of the two keyboards. The keys of the [Redragon K535
 
 The floor is a photo, [Herringbone Parquet](https://polyhaven.com/a/herringbone_parquet) from Poly Haven (CC0). `textures.py` downloads it once.
 
-The light and shadow are baked into `light-*.webp`, so the page needs no lamps. After moving anything, retake `desk.webp`, `desk-phone.webp`, `keyboards.webp`, `desk-front.webp` and `public/og.jpg` too: they are screenshots of the page, shown while the 3D loads and on phones.
+The light and shadow are baked into `light-*.webp`, so the page needs no lamps. After moving anything, retake `desk.webp`, `desk-upright.webp`, `keyboards.webp`, `desk-front.webp` and `public/og.jpg` too: they are screenshots of the page, shown while the 3D loads and on devices that keep the pictures.
 
 `wall.webp` is the same view without the desk, taken 3200 × 900 so it fits every window. The page opens with it, and then dots build the desk (`src/components/desk/intro.ts`). Retake it when the wall, the floor or the first camera position changes: keep `time` at 0 in `intro.ts` and hide the text. `build.py -- $W empty 1024` bakes only the light of that empty room.
+
+`desk-upright.webp` and `wall-upright.webp` are the same two views for phones and upright tablets. They are square and one and a half times as wide as the 3D view, so they fit every size. To retake them, make these changes for a moment and take the top 800 × 800 of a window of 800 × 1100 at twice the sharpness: `zoomFor` returns `aspect / 1.5` and `DESK_DOWN` is 0 in `stops.ts`, `--desk-height` is `100vw` in `globals.css`. Give changed pictures a new name, because the old ones stay in caches.
+
+Phones load the `-small.webp` files, which `pack.py` makes too.
